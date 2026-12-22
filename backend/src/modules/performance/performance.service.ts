@@ -781,16 +781,41 @@ export async function publishQuizAttempt(
   feedback: string
 ) {
   assertStaff(actor);
-  const { data, error } = await supabaseAdmin.from("quiz_attempts")
+
+  const { data, error } = await supabaseAdmin
+    .from("quiz_attempts")
     .update({
       published: true,
       feedback: feedback?.trim() || null,
       graded_by: actor.userId,
       graded_at: new Date().toISOString(),
     })
-    .eq("account_id", actor.accountId).eq("id", attemptId)
-    .select("*").single();
+    .eq("account_id", actor.accountId)
+    .eq("id", attemptId)
+    .select(`
+      id,
+      account_id,
+      quiz_id,
+      student_id,
+      published,
+      feedback,
+      graded_by,
+      graded_at,
+      marks_obtained,
+      total_marks,
+      submitted_at,
+      status
+    `)
+    .single();
 
-  if (error) throw error;
+  if (error) {
+    console.error("Quiz publication failed:", error);
+    throw new Error(error.message);
+  }
+
+  if (!data || data.published !== true) {
+    throw new Error("Quiz result publication could not be verified.");
+  }
+
   return data;
 }

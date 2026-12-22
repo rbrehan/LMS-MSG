@@ -117,6 +117,7 @@ interface AppContextType {
   classes: ClassItem[];
   setClasses: React.Dispatch<React.SetStateAction<ClassItem[]>>;
   addClass: (newClass: Omit<ClassItem, 'id'>) => Promise<void>;
+  updateClass: (id: string, updated: Partial<ClassItem>) => Promise<void>;
 
   pendingFees: PendingFeeItem[];
   setPendingFees: React.Dispatch<React.SetStateAction<PendingFeeItem[]>>;
@@ -161,6 +162,7 @@ interface AppContextType {
   subjects: SubjectItem[];
   setSubjects: React.Dispatch<React.SetStateAction<SubjectItem[]>>;
   addSubject: (subject: Omit<SubjectItem, 'id'>) => Promise<void>;
+  updateSubject: (id: string, subject: Omit<SubjectItem, 'id'>) => Promise<void>;
   deleteSubject: (id: string) => Promise<void>;
 
   teacherAssignments: TeacherAssignment[];
@@ -1247,32 +1249,96 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+
   const addClass = async (classData: Omit<ClassItem, 'id'>) => {
     try {
+      const payload = {
+        grade: classData.grade,
+        section: classData.section || classData.sections[0] || 'A',
+        capacity: classData.capacity,
+        class_teacher: classData.classTeacher,
+        room_no: classData.roomNo,
+      };
+
       const created =
         isAuthenticated && getAuthToken()
-          ? await backendClient.createClass({
-            name: classData.name,
-            grade: classData.grade,
-            sections: classData.sections,
-            capacity: classData.capacity,
-            class_teacher: classData.classTeacher,
-            room_no: classData.roomNo,
-            status: 'active',
-          })
+          ? await backendClient.createClass(payload)
           : {
             ...classData,
             id: `c-${Date.now()}`,
           };
 
-      setClasses((prev) => [...prev.filter((row) => row.id !== created.id), created]);
-      logAuditAction(`Created Class: ${created.name}`, 'Classes Subsystem', `Room: ${created.roomNo}`);
-      showToast('Class Added', `${created.name} created successfully.`, 'success');
+      setClasses(prev => [
+        ...prev.filter(row => row.id !== created.id),
+        created,
+      ]);
+
+      logAuditAction(
+        `Created Class: ${created.name}`,
+        'Classes Subsystem',
+        `Room: ${created.roomNo}`
+      );
+
+      showToast(
+        'Class Added',
+        `${created.name} created successfully.`,
+        'success'
+      );
     } catch (err: unknown) {
-      showToast('Class Save Failed', getErrorMessage(err, 'Could not save class.'), 'danger');
+      showToast(
+        'Class Save Failed',
+        getErrorMessage(err, 'Could not save class.'),
+        'danger'
+      );
       throw err;
     }
   };
+
+  const updateClass = async (
+    id: string,
+    updated: Partial<ClassItem>
+  ) => {
+    try {
+      const current = classes.find(item => item.id === id);
+
+      if (!current) {
+        throw new Error('Class not found.');
+      }
+
+      const merged = { ...current, ...updated };
+
+      const payload = {
+        grade: merged.grade,
+        section: merged.section || merged.sections[0] || 'A',
+        capacity: merged.capacity,
+        class_teacher: merged.classTeacher,
+        room_no: merged.roomNo,
+      };
+
+      const saved =
+        isAuthenticated && getAuthToken()
+          ? await backendClient.updateClass(id, payload)
+          : { ...merged };
+
+      setClasses(prev =>
+        prev.map(item => item.id === id ? saved : item)
+      );
+
+      showToast(
+        'Class Updated',
+        `${saved.name} updated successfully.`,
+        'success'
+      );
+    } catch (err: unknown) {
+      showToast(
+        'Update Failed',
+        getErrorMessage(err, 'Could not update class.'),
+        'danger'
+      );
+      throw err;
+    }
+  };
+
 
   const collectFee = (studentName: string, amount: number, paymentMode: string, note?: string) => {
     setPendingFees(prev => prev.filter(p => !p.studentName.toLowerCase().includes(studentName.toLowerCase())));
@@ -1711,20 +1777,91 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addSubject = async (subjData: Omit<SubjectItem, 'id'>) => {
     try {
-      const created = isAuthenticated && getAuthToken()
-        ? await backendClient.createSubject({
-          name: subjData.name,
-          code: subjData.code,
-          dept: subjData.dept,
-          status: 'active',
-        })
-        : { ...subjData, id: `subj-${Date.now()}` };
+      const payload = {
+        name: subjData.name.trim(),
+        code: subjData.code.trim(),
+        dept: subjData.dept.trim() || 'General',
+        classes: subjData.classes,
+        periodsPerWeek: subjData.periodsPerWeek,
+        leadTeacher: subjData.leadTeacher.trim(),
+        status: 'active'
+      };
 
-      setSubjects(prev => [created, ...prev.filter(s => s.id !== created.id)]);
-      logAuditAction(`Created Subject: ${created.name} (${created.code})`, 'Academics', `Dept: ${created.dept}`);
-      showToast('Subject Added', `${created.name} registered.`, 'success');
+      const created = isAuthenticated && getAuthToken()
+        ? await backendClient.createSubject(payload)
+        : {
+          ...subjData,
+          id: `subj-${Date.now()}`
+        };
+
+      setSubjects(prev => [
+        created,
+        ...prev.filter(s => s.id !== created.id)
+      ]);
+
+      logAuditAction(
+        `Created Subject: ${created.name} (${created.code})`,
+        'Academics',
+        `Class: ${created.classes}, Teacher: ${created.leadTeacher}`
+      );
+
+      showToast(
+        'Subject Added',
+        `${created.name} registered successfully.`,
+        'success'
+      );
     } catch (err: unknown) {
-      showToast('Subject Save Failed', getErrorMessage(err, 'Could not save subject.'), 'danger');
+      showToast(
+        'Subject Save Failed',
+        getErrorMessage(err, 'Could not save subject.'),
+        'danger'
+      );
+      throw err;
+    }
+  };
+
+  const updateSubject = async (
+    id: string,
+    subjData: Omit<SubjectItem, 'id'>
+  ) => {
+    try {
+      const payload = {
+        name: subjData.name.trim(),
+        code: subjData.code.trim(),
+        dept: subjData.dept.trim() || 'General',
+        classes: subjData.classes,
+        periodsPerWeek: subjData.periodsPerWeek,
+        leadTeacher: subjData.leadTeacher.trim(),
+        status: 'active'
+      };
+
+      const updated = isAuthenticated && getAuthToken()
+        ? await backendClient.updateSubject(id, payload)
+        : { ...subjData, id };
+
+      setSubjects(prev =>
+        prev.map(subject =>
+          subject.id === id ? updated : subject
+        )
+      );
+
+      logAuditAction(
+        `Updated Subject: ${updated.name}`,
+        'Academics',
+        `Class: ${updated.classes}, Teacher: ${updated.leadTeacher}`
+      );
+
+      showToast(
+        'Subject Updated',
+        'Subject details updated successfully.',
+        'success'
+      );
+    } catch (err: unknown) {
+      showToast(
+        'Update Failed',
+        getErrorMessage(err, 'Could not update subject.'),
+        'danger'
+      );
       throw err;
     }
   };
@@ -2404,6 +2541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+
   const refreshPerformanceData = async () => {
     try {
       const role = String(currentUser?.role || '').toLowerCase();
@@ -2412,30 +2550,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const response = await backendClient.getStudentPerformance();
         const data = response.data;
 
-        setAssignments((data.assignments || []).map(mapPerformanceAssignment));
-        setSubmissions((data.submissions || []).map(mapPerformanceSubmission));
+        setAssignments(
+          (data.assignments || []).map(mapPerformanceAssignment)
+        );
 
-        // Student quiz responses deliberately do not contain correct answers.
-        setQuizzes((data.quizzes || []).map((quiz: any) => ({
-          id: quiz.id,
-          title: quiz.title,
-          className: '',
-          section: 'All',
-          dueDate: quiz.end_time || '',
-          start_time: quiz.start_time,
-          end_time: quiz.end_time,
-          duration_minutes: quiz.duration_minutes,
-          total_marks: quiz.total_marks,
-          questions: (quiz.questions || []).map((question: any) => ({
-            id: question.id,
-            prompt: question.question_text,
-            options: question.options || [],
-            correctIndex: -1,
-            marks: Number(question.marks ?? 1),
-          })),
-          createdBy: 'Staff',
-          createdAt: quiz.created_at || '',
-        } as QuizItem)));
+        setSubmissions(
+          (data.submissions || []).map(mapPerformanceSubmission)
+        );
+
+        setQuizzes(
+          (data.quizzes || []).map((quiz: any) => ({
+            id: quiz.id,
+            title: quiz.title,
+            className: '',
+            section: 'All',
+            dueDate: quiz.end_time || '',
+            start_time: quiz.start_time,
+            end_time: quiz.end_time,
+            duration_minutes: quiz.duration_minutes,
+            total_marks: quiz.total_marks,
+            questions: (quiz.questions || []).map((question: any) => ({
+              id: question.id,
+              prompt: question.question_text,
+              options: question.options || [],
+              correctIndex: -1,
+              marks: Number(question.marks ?? 1),
+            })),
+            createdBy: 'Staff',
+            createdAt: quiz.created_at || '',
+          } as QuizItem))
+        );
 
         setQuizAttempts(
           (data.quizzes || []).flatMap((quiz: any) =>
@@ -2446,27 +2590,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               studentName: attempt.student_name || 'Student',
               answers: [],
               score: Number(attempt.marks_obtained || 0),
-              total_marks: Number(attempt.total_marks || quiz.total_marks || 0),
-              published: Boolean(attempt.published),
+              total_marks: Number(
+                attempt.total_marks ?? quiz.total_marks ?? 0
+              ),
+              published: attempt.published === true,
               feedback: attempt.feedback || '',
               submittedAt: attempt.submitted_at || '',
-            })),
-          ),
+            }))
+          )
         );
 
         return;
       }
 
+      // STAFF / ADMIN PERFORMANCE DATA
       const response = await backendClient.getStaffPerformance();
       const data = response.data;
 
-      setAssignments((data.assignments || []).map(mapPerformanceAssignment));
+      setAssignments(
+        (data.assignments || []).map(mapPerformanceAssignment)
+      );
+
       setSubmissions(
         (data.assignments || []).flatMap((assignment: any) =>
-          (assignment.submissions || []).map(mapPerformanceSubmission),
-        ),
+          (assignment.submissions || []).map(mapPerformanceSubmission)
+        )
       );
-      setQuizzes((data.quizzes || []).map(mapPerformanceQuiz));
+
+      setQuizzes(
+        (data.quizzes || []).map(mapPerformanceQuiz)
+      );
+
+      // IMPORTANT:
+      // Previously published and feedback were missing here.
+      // Consequently, the UI always showed Awaiting publication.
       setQuizAttempts(
         (data.quizzes || []).flatMap((quiz: any) =>
           (quiz.attempts || []).map((attempt: any) => ({
@@ -2475,19 +2632,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             studentId: attempt.student_id,
             studentName: attempt.student_name || 'Student',
             answers: [],
-            score: Number(attempt.marks_obtained || 0),
+            score: Number(
+              attempt.marks_obtained ?? attempt.score ?? 0
+            ),
+            total_marks: Number(
+              attempt.total_marks ?? quiz.total_marks ?? 0
+            ),
+            published: attempt.published === true,
+            feedback: attempt.feedback || '',
             submittedAt: attempt.submitted_at || '',
-          })),
-        ),
+          }))
+        )
       );
+
     } catch (error) {
+      console.error('Refresh performance data error:', error);
+
       showToast(
         'Performance data unavailable',
-        error instanceof Error ? error.message : 'Could not load performance data.',
-        'warning',
+        error instanceof Error
+          ? error.message
+          : 'Could not load performance data.',
+        'warning'
       );
     }
   };
+
 
   const addAssignment = async (item: any) => {
     try {
@@ -2630,19 +2800,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void refreshPerformanceData();
   }, [isAuthenticated, currentUser?.id, currentUser?.role]);
 
-  const publishQuizAttempt = async (id: string, feedback: string) => {
-    try {
+
+
+  
+const publishQuizAttempt = async (id: string, feedback: string) => {
+  try {
+    if (!id?.trim()) {
+      throw new Error('Invalid quiz attempt ID.');
+    }
+
+    const response =
       await backendClient.publishPerformanceQuizAttempt(id, feedback);
-      await refreshPerformanceData();
-      showToast('Result published', 'The student can now see their quiz marks.', 'success');
-    } catch (error) {
-      showToast(
-        'Could not publish result',
-        error instanceof Error ? error.message : 'Request failed.',
-        'warning',
+
+    const publishedAttempt = response.data;
+
+    if (
+      !response.success ||
+      !publishedAttempt ||
+      publishedAttempt.id !== id ||
+      publishedAttempt.published !== true
+    ) {
+      throw new Error(
+        'Backend did not confirm that the quiz result was published.'
       );
     }
-  };
+
+    // Immediately update the selected attempt.
+    setQuizAttempts((previous) =>
+      previous.map((attempt) =>
+        attempt.id === id
+          ? {
+              ...attempt,
+              published: true,
+              feedback: publishedAttempt.feedback || '',
+            }
+          : attempt
+      )
+    );
+
+    // Fetch the latest records from Supabase.
+    await refreshPerformanceData();
+
+    showToast(
+      'Result published',
+      'The quiz result has been published successfully.',
+      'success'
+    );
+
+  } catch (error) {
+    console.error('Publish quiz attempt error:', error);
+
+    showToast(
+      'Could not publish result',
+      error instanceof Error
+        ? error.message
+        : 'Something went wrong while publishing the result.',
+      'warning'
+    );
+  }
+};
+
+
 
   const requestAttendance = (payload: { studentId: string; studentName: string; className: string; section: string; date: string; note: string }) => {
     const duplicate = attendanceRequests.find(
@@ -2739,6 +2957,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         classes,
         setClasses,
         addClass,
+        updateClass,
         pendingFees,
         setPendingFees,
         collectFee,
@@ -2768,6 +2987,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         subjects,
         setSubjects,
         addSubject,
+        updateSubject,
         deleteSubject,
         teacherAssignments,
         setTeacherAssignments,

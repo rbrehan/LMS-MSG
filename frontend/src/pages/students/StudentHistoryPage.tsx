@@ -103,14 +103,14 @@ export const StudentHistoryPage: React.FC = () => {
             </div>
           )}
 
-          <button
+          {/* <button
             onClick={() => setIsModalOpen(true)}
             disabled={!selectedStudent}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-blue-500/20 cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
             <span>Add Milestone</span>
-          </button>
+          </button> */}
         </div>
       </div>
 

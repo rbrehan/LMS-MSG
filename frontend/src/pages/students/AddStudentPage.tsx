@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { UserPlus, Upload, ArrowLeft, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Select } from '../../components/ui';
 
 export const AddStudentPage: React.FC = () => {
-  const { addStudent, setCurrentRoute, academicYear } = useApp();
+  const { addStudent, setCurrentRoute, academicYear, subjects } = useApp();
   const yearPrefix = academicYear ? academicYear.split('-')[0] : '2026';
 
   const [formData, setFormData] = useState({
@@ -27,7 +27,15 @@ export const AddStudentPage: React.FC = () => {
     avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
     status: 'Active' as 'Active' | 'Inactive' | 'Suspended',
     admissionDate: new Date().toISOString().slice(0, 10),
-    attendanceRate: 100
+    attendanceRate: 100,
+    referralSource: 'Walk-in',
+    referenceName: '',
+    referencePhone: '',
+    referenceRelation: '',
+    hasSiblingEnrolled: false,
+    siblingStudentId: '',
+    subjectIds: [] as string[],
+    subjectNames: [] as string[],
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -36,7 +44,10 @@ export const AddStudentPage: React.FC = () => {
       alert('Please fill out student and guardian names.');
       return;
     }
-    addStudent(formData);
+    addStudent({
+      ...formData,
+      siblingStudentId: formData.hasSiblingEnrolled ? formData.siblingStudentId : '',
+    });
     setCurrentRoute('students/student-list');
   };
 
@@ -46,6 +57,7 @@ export const AddStudentPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setCurrentRoute('students/student-list')}
             className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
           >
@@ -248,6 +260,142 @@ export const AddStudentPage: React.FC = () => {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200"
               />
             </div>
+          </div>
+        </div>
+
+        {/* Section 4: Reference & Sibling Details */}
+        <div>
+          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-indigo-600" />
+            Reference & Sibling Details
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 text-xs">
+            <Select
+              label="Referral Source"
+              value={formData.referralSource}
+              onChange={(v) => setFormData({ ...formData, referralSource: v })}
+              className="w-full"
+              options={[
+                'Walk-in',
+                'Website',
+                'Advertisement',
+                'Social Media',
+                'Existing Parent',
+                'Staff Reference',
+                'Other',
+              ].map((v) => ({ value: v, label: v }))}
+            />
+
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Referred By</label>
+              <input
+                type="text"
+                placeholder="Referrer name"
+                value={formData.referenceName}
+                onChange={(e) => setFormData({ ...formData, referenceName: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Reference Phone</label>
+              <input
+                type="tel"
+                placeholder="+91 98765 22222"
+                value={formData.referencePhone}
+                onChange={(e) => setFormData({ ...formData, referencePhone: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Reference Relation</label>
+              <input
+                type="text"
+                placeholder="e.g. Friend, Alumni, Colleague"
+                value={formData.referenceRelation}
+                onChange={(e) => setFormData({ ...formData, referenceRelation: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+              />
+            </div>
+
+            <Select
+              label="Existing Sibling Enrolled?"
+              value={formData.hasSiblingEnrolled ? 'yes' : 'no'}
+              onChange={(v) =>
+                setFormData({
+                  ...formData,
+                  hasSiblingEnrolled: v === 'yes',
+                  siblingStudentId: v === 'no' ? '' : formData.siblingStudentId,
+                })
+              }
+              className="w-full"
+              options={[
+                { value: 'no', label: 'No' },
+                { value: 'yes', label: 'Yes' },
+              ]}
+            />
+
+            {formData.hasSiblingEnrolled && (
+              <div>
+                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Existing Sibling Student ID</label>
+                <input
+                  type="text"
+                  placeholder="Existing student ID"
+                  value={formData.siblingStudentId}
+                  onChange={(e) => setFormData({ ...formData, siblingStudentId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Section 5: Subject Enrolment */}
+        <div>
+          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-sky-600" />
+            Subject Enrolment
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 text-xs">
+            {subjects.map((subject) => {
+              const checked = (formData.subjectIds || []).includes(subject.id);
+
+              return (
+                <label
+                  key={subject.id}
+                  className={`flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                    checked
+                      ? 'border-blue-300 bg-blue-50/60 text-blue-900'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      const nextIds = e.target.checked
+                        ? [...formData.subjectIds, subject.id]
+                        : formData.subjectIds.filter((id) => id !== subject.id);
+
+                      const nextNames = subjects
+                        .filter((s) => nextIds.includes(s.id))
+                        .map((s) => s.name);
+
+                      setFormData((prev) => ({
+                        ...prev,
+                        subjectIds: nextIds,
+                        subjectNames: nextNames,
+                      }));
+                    }}
+                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="font-semibold">{subject.name}</span>
+                </label>
+              );
+            })}
           </div>
         </div>
 

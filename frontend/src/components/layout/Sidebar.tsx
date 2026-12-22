@@ -45,8 +45,8 @@ export const NAV_SECTIONS: NavSection[] = [
     children: [
       { id: 'student-list', label: 'Student List', route: 'students/student-list' },
       { id: 'add-student', label: 'Add Student', route: 'students/add-student' },
-      { id: 'student-profile', label: 'Student Profile', route: 'students/student-profile' },
-      { id: 'parent-details', label: 'Parent Details', route: 'students/parent-details' },
+      // { id: 'student-profile', label: 'Student Profile', route: 'students/student-profile' },
+      // { id: 'parent-details', label: 'Parent Details', route: 'students/parent-details' },
       // { id: 'documents', label: 'Documents', route: 'students/documents' },
       { id: 'student-history', label: 'Student History', route: 'students/student-history' }
     ]
@@ -78,7 +78,7 @@ export const NAV_SECTIONS: NavSection[] = [
     children: [
       { id: 'fee-structure', label: 'Fee Structure', route: 'fees/fee-structure' },
       { id: 'student-fees', label: 'Student Fees', route: 'fees/student-fees' },
-      { id: 'fee-collection', label: 'Fee Collection', route: 'fees/fee-collection' },
+      // { id: 'fee-collection', label: 'Fee Collection', route: 'fees/fee-collection' },
       { id: 'pending-fees', label: 'Pending & Partial', route: 'fees/pending-fees' },
       { id: 'payment-history', label: 'Payment History & Receipts', route: 'fees/payment-history' },
     ]
@@ -90,7 +90,7 @@ export const NAV_SECTIONS: NavSection[] = [
     children: [
       { id: 'daily-attendance', label: 'Daily Attendance', route: 'attendance/daily-attendance' },
       { id: 'student-attendance', label: 'Student Attendance', route: 'attendance/student-attendance' },
-      { id: 'batch-attendance', label: 'Batch Attendance', route: 'attendance/batch-attendance' },
+      // { id: 'batch-attendance', label: 'Batch Attendance', route: 'attendance/batch-attendance' },
       { id: 'attendance-reports', label: 'Attendance Reports', route: 'attendance/attendance-reports' }
     ]
   },
@@ -116,9 +116,9 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Student Performance',
     icon: ClipboardList,
     children: [
-      { id: 'results', label: 'Results', route: 'performance/results' },
       { id: 'assignments', label: 'Assignments', route: 'performance/assignments' },
       { id: 'quizzes', label: 'Quizzes', route: 'performance/quizzes' },
+      { id: 'results', label: 'Results', route: 'performance/results' },
     ]
   }
 ];

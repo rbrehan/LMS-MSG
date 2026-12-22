@@ -6,6 +6,7 @@ import {
 import { useApp } from "../../context/AppContext";
 import { backendClient } from "../../api/backendClient";
 import { Button, Modal, PageHeader } from "../../components/ui";
+import { FeeCollectionModal } from "@/src/components/modals/FeeCollectionModal";
 
 const money = (value: number) =>
   `₹${Number(value || 0).toLocaleString("en-IN")}`;
@@ -59,7 +60,7 @@ function SummaryCards({ summary }: { summary: any }) {
               </div>
             </div>
             <p className={`mt-3 text-2xl font-extrabold ${index === 1 ? "text-emerald-600" :
-                index === 2 ? "text-rose-600" : "text-slate-900 dark:text-white"
+              index === 2 ? "text-rose-600" : "text-slate-900 dark:text-white"
               }`}>
               {money(card.value)}
             </p>
@@ -397,11 +398,10 @@ export const StudentFeesPage: React.FC = () => {
               type="button"
               disabled={!!editing}
               onClick={() => setAssignmentMode("individual")}
-              className={`flex-1 rounded-xl border p-3 text-xs font-bold ${
-                assignmentMode === "individual"
-                  ? "border-blue-500 bg-blue-50 text-blue-700"
-                  : "border-slate-200"
-              }`}
+              className={`flex-1 rounded-xl border p-3 text-xs font-bold ${assignmentMode === "individual"
+                ? "border-blue-500 bg-blue-50 text-blue-700"
+                : "border-slate-200"
+                }`}
             >
               Individual Student
             </button>
@@ -410,11 +410,10 @@ export const StudentFeesPage: React.FC = () => {
               type="button"
               disabled={!!editing}
               onClick={() => setAssignmentMode("class")}
-              className={`flex-1 rounded-xl border p-3 text-xs font-bold ${
-                assignmentMode === "class"
-                  ? "border-blue-500 bg-blue-50 text-blue-700"
-                  : "border-slate-200"
-              }`}
+              className={`flex-1 rounded-xl border p-3 text-xs font-bold ${assignmentMode === "class"
+                ? "border-blue-500 bg-blue-50 text-blue-700"
+                : "border-slate-200"
+                }`}
             >
               Entire Class
             </button>
@@ -611,43 +610,320 @@ export const FeeCollectionPage: React.FC = () => {
 // =========================================================
 // 4. PENDING FEES
 // =========================================================
-
+/** Pending + Partial dues with search, class filter and direct payment recording. */
 export const PendingFeesPage: React.FC = () => {
-  const { data, loading, error, refresh } = useFeeOverview();
+  const { students } = useApp();
 
-  const rows = (data?.fees || []).filter((f: any) => Number(f.balance) > 0);
+  const [search, setSearch] = useState('');
+  const [selectedClass, setSelectedClass] = useState('All');
+  const [feeModalOpen, setFeeModalOpen] = useState(false);
+  const [activeStudent, setActiveStudent] =
+    useState<(typeof students)[number] | null>(null);
+
+  // Dynamically derive available classes from enrolled students.
+  const classOptions = useMemo(() => {
+    return [
+      'All',
+      ...Array.from(
+        new Set(
+          students
+            .map((s) => s.className?.trim())
+            .filter((value): value is string => Boolean(value))
+        )
+      ).sort(),
+    ];
+  }, [students]);
+
+  // Only students with outstanding balances are displayed.
+  const duesList = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return students
+      .filter((student) => {
+        const total = Number(student.totalFee || 0);
+        const paid = Number(student.paidFee || 0);
+        const due = Math.max(0, total - paid);
+
+        if (due <= 0) return false;
+
+        const matchesSearch =
+          !query ||
+          student.name.toLowerCase().includes(query) ||
+          student.admissionNo.toLowerCase().includes(query);
+
+        const matchesClass =
+          selectedClass === 'All' ||
+          student.className === selectedClass;
+
+        return matchesSearch && matchesClass;
+      })
+      .map((student) => {
+        const totalFee = Number(student.totalFee || 0);
+        const paidFee = Number(student.paidFee || 0);
+        const totalDue = Math.max(0, totalFee - paidFee);
+
+        const paymentStatus: 'Partial' | 'Overdue' | 'Pending' =
+          paidFee > 0
+            ? 'Partial'
+            : totalDue > 20000
+              ? 'Overdue'
+              : 'Pending';
+
+        return {
+          ...student,
+          totalFee,
+          paidFee,
+          totalDue,
+          paymentStatus,
+        };
+      })
+      .sort((a, b) => b.totalDue - a.totalDue);
+  }, [students, search, selectedClass]);
+
+  const totalOutstanding = duesList.reduce(
+    (sum, item) => sum + item.totalDue,
+    0
+  );
+
+  const pendingCount = duesList.filter(
+    (item) =>
+      item.paymentStatus === 'Pending' ||
+      item.paymentStatus === 'Overdue'
+  ).length;
+
+  const partialCount = duesList.filter(
+    (item) => item.paymentStatus === 'Partial'
+  ).length;
+
+  const openPaymentModal = (
+    student: (typeof students)[number]
+  ) => {
+    setActiveStudent(student);
+    setFeeModalOpen(true);
+  };
 
   return (
     <div className="cms-page space-y-5">
-      <PageHeader title="Pending & Partial Payments"
-        description="Students with an outstanding fee balance." />
-      {data && <SummaryCards summary={data.summary} />}
-      <div className="cms-panel overflow-x-auto">
-        <table className="w-full min-w-[650px] text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-900">
-            <tr>{["Student", "Class", "Total Fee", "Paid", "Pending", "Due Date", "Status"].map(x => <th key={x} className="p-4">{x}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {rows.map((f: any) => (
-              <tr key={f.id}>
-                <td className="p-4 font-bold">{f.student_name}</td>
-                <td className="p-4">{f.class_name || "—"}</td>
-                <td className="p-4">{money(f.total_due)}</td>
-                <td className="p-4 text-emerald-600 font-bold">{money(f.paid_amount)}</td>
-                <td className="p-4 text-rose-600 font-bold">{money(f.balance)}</td>
-                <td className="p-4">{f.due_date || "—"}</td>
-                <td className="p-4"><Status value={f.calculated_status} /></td>
-              </tr>
-            ))}
-            {!loading && !error && !rows.length && <tr><td colSpan={7} className="p-8 text-center text-emerald-600">All fee assignments are cleared.</td></tr>}
-            {loading && <tr><td colSpan={7} className="p-8 text-center">Loading fee records...</td></tr>}
-            {error && <tr><td colSpan={7} className="p-8 text-center text-rose-600">{error} <button onClick={() => void refresh()} className="underline">Retry</button></td></tr>}
-          </tbody>
-        </table>
+
+      <PageHeader
+        title="Pending & Partial Payments"
+        description="Track outstanding student balances and record payments directly."
+      />
+
+      {/* Summary */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+        <div className="cms-panel p-4">
+          <p className="text-xs font-semibold text-slate-500">
+            Total Outstanding
+          </p>
+          <p className="mt-2 text-xl font-extrabold text-rose-600">
+            ₹{totalOutstanding.toLocaleString('en-IN')}
+          </p>
+        </div>
+
+        <div className="cms-panel p-4">
+          <p className="text-xs font-semibold text-slate-500">
+            Pending Accounts
+          </p>
+          <p className="mt-2 text-xl font-extrabold text-blue-600">
+            {pendingCount}
+          </p>
+        </div>
+
+        <div className="cms-panel p-4">
+          <p className="text-xs font-semibold text-slate-500">
+            Partial Payments
+          </p>
+          <p className="mt-2 text-xl font-extrabold text-amber-600">
+            {partialCount}
+          </p>
+        </div>
+
       </div>
+
+      {/* Search and class filter */}
+      <div className="cms-panel p-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+          <div className="relative">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student name or admission number..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+            />
+          </div>
+
+          <select
+            value={selectedClass}
+            onChange={(e) => setSelectedClass(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+          >
+            {classOptions.map((className) => (
+              <option key={className} value={className}>
+                {className === 'All' ? 'All Classes' : className}
+              </option>
+            ))}
+          </select>
+
+        </div>
+
+        <div className="mt-3 flex items-center justify-between">
+          <p className="text-xs text-slate-500">
+            Showing {duesList.length} outstanding student accounts
+          </p>
+
+          {(search || selectedClass !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setSelectedClass('All');
+              }}
+              className="text-xs font-bold text-blue-600 hover:text-blue-800"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Outstanding accounts */}
+      <div className="cms-panel overflow-hidden">
+
+        {duesList.length === 0 ? (
+          <div className="p-12 text-center">
+            <CreditCard className="mx-auto mb-3 h-8 w-8 text-slate-300" />
+
+            <p className="text-sm font-bold text-slate-700">
+              No outstanding payments found
+            </p>
+
+            <p className="mt-1 text-xs text-slate-400">
+              Try changing your search or class filter.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[950px] text-left text-xs">
+
+              <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="px-4 py-3.5">Student</th>
+                  <th className="px-3 py-3.5">Class</th>
+                  <th className="px-3 py-3.5">Total Fee</th>
+                  <th className="px-3 py-3.5">Paid</th>
+                  <th className="px-3 py-3.5">Balance Due</th>
+                  <th className="px-3 py-3.5">Contact</th>
+                  <th className="px-3 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Action</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+
+                {duesList.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="transition hover:bg-slate-50/70"
+                  >
+
+                    <td className="px-4 py-3.5">
+                      <p className="font-bold text-slate-800">
+                        {item.name}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">
+                        {item.admissionNo}
+                      </p>
+                    </td>
+
+                    <td className="px-3 py-3.5 font-semibold text-slate-600">
+                      {item.className} {item.section}
+                    </td>
+
+                    <td className="px-3 py-3.5 font-semibold text-slate-700">
+                      ₹{item.totalFee.toLocaleString('en-IN')}
+                    </td>
+
+                    <td className="px-3 py-3.5 font-bold text-emerald-600">
+                      ₹{item.paidFee.toLocaleString('en-IN')}
+                    </td>
+
+                    <td className="px-3 py-3.5 font-extrabold text-rose-600">
+                      ₹{item.totalDue.toLocaleString('en-IN')}
+                    </td>
+
+                    <td className="px-3 py-3.5 text-slate-600">
+                      {item.parentPhone || '—'}
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${
+                          item.paymentStatus === 'Overdue'
+                            ? 'border-rose-200 bg-rose-100 text-rose-700'
+                            : item.paymentStatus === 'Partial'
+                              ? 'border-amber-200 bg-amber-100 text-amber-700'
+                              : 'border-blue-200 bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {item.paymentStatus}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const originalStudent = students.find(
+                            (student) => student.id === item.id
+                          );
+                          if (originalStudent) {
+                            openPaymentModal(originalStudent);
+                          }
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
+                      >
+                        <IndianRupee className="h-3.5 w-3.5" />
+                        Record Payment
+                      </button>
+                    </td>
+
+                  </tr>
+                ))}
+
+              </tbody>
+            </table>
+          </div>
+        )}
+
+      </div>
+
+      {/* Existing payment and receipt workflow */}
+      {feeModalOpen && activeStudent && (
+        <FeeCollectionModal
+          isOpen={feeModalOpen}
+          onClose={() => {
+            setFeeModalOpen(false);
+            setActiveStudent(null);
+          }}
+          defaultStudentId={activeStudent.id}
+          defaultStudentName={activeStudent.name}
+          defaultAmount={Math.max(
+            0,
+            Number(activeStudent.totalFee || 0) - Number(activeStudent.paidFee || 0)
+          )}
+        />
+      )}
+
     </div>
   );
 };
+
 
 // =========================================================
 // 5. PAYMENT HISTORY AND RECEIPTS

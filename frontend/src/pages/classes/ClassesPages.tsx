@@ -5,37 +5,115 @@ import { Button, EmptyState, Modal, PageHeader, Select } from '../../components/
 import type { TimetablePeriodSlot, TimetablePeriodConfig } from '../../types';
 
 export const ClassListPage: React.FC = () => {
-  const { classes, addClass } = useApp();
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newClassName, setNewClassName] = useState('');
-  const [newTeacher, setNewTeacher] = useState('');
-  const [newRoom, setNewRoom] = useState('');
+  const { classes, addClass, updateClass, showToast } = useApp();
 
-  const handleCreateClass = (e: React.FormEvent) => {
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [grade, setGrade] = useState('Class 1');
+  const [section, setSection] = useState('A');
+  const [capacity, setCapacity] = useState(40);
+  const [teacher, setTeacher] = useState('');
+  const [room, setRoom] = useState('');
+
+  const grades = Array.from(
+    { length: 10 },
+    (_, index) => `Class ${index + 1}`
+  );
+
+  const resetForm = () => {
+    setEditingId(null);
+    setGrade('Class 1');
+    setSection('A');
+    setCapacity(40);
+    setTeacher('');
+    setRoom('');
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (cls: typeof classes[number]) => {
+    setEditingId(cls.id);
+    setGrade(cls.grade);
+    setSection(cls.section || cls.sections[0] || 'A');
+    setCapacity(cls.capacity);
+    setTeacher(cls.classTeacher || '');
+    setRoom(cls.roomNo || '');
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newClassName.trim()) return;
-    addClass({
-      name: newClassName.trim(),
-      grade: 'General',
-      sections: ['A', 'B'],
-      totalStudents: 0,
-      capacity: 40,
-      classTeacher: newTeacher.trim() || 'Assigned Faculty',
-      roomNo: newRoom.trim() || 'Block B - 206'
-    });
-    setShowAddModal(false);
-    setNewClassName('');
-    setNewTeacher('');
-    setNewRoom('');
+
+    if (saving) return;
+
+    if (!grade || !section || capacity <= 0) {
+      showToast(
+        'Invalid Details',
+        'Please provide valid class, division and capacity.',
+        'danger'
+      );
+      return;
+    }
+
+    const current = classes.find(c => c.id === editingId);
+
+    if (
+      editingId &&
+      current &&
+      capacity < current.totalStudents
+    ) {
+      showToast(
+        'Capacity Too Low',
+        `At least ${current.totalStudents} seats are currently occupied.`,
+        'danger'
+      );
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const classData = {
+        name: `${grade} - ${section}`,
+        grade,
+        section,
+        sections: [section],
+        capacity: Number(capacity),
+        classTeacher: teacher.trim(),
+        roomNo: room.trim(),
+        totalStudents: current?.totalStudents || 0,
+      };
+
+      if (editingId) {
+        await updateClass(editingId, classData);
+      } else {
+        await addClass(classData);
+      }
+
+      setShowModal(false);
+      resetForm();
+    } catch {
+      // AppContext already displays the error toast.
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Classes & Sections Master"
-        description="Live overview of classes, divisions, appointed class teachers, and room allocations"
+        description="Manage academic classes, divisions, class teachers and classroom capacity."
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+          <Button
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={openCreateModal}
+          >
             Add New Class
           </Button>
         }
@@ -45,117 +123,285 @@ export const ClassListPage: React.FC = () => {
         <EmptyState
           icon={<School className="w-7 h-7" />}
           title="No Classes Registered Yet"
-          description="The database is clean with 0 records. Add your first academic class and assign sections."
+          description="Create your first academic class and assign its division."
           action={
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+            <Button
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={openCreateModal}
+            >
               Create First Class
             </Button>
           }
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {classes.map(cls => (
-            <div key={cls.id} className="cms-panel p-5 sm:p-6 space-y-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">{cls.grade}</span>
-                  <h3 className="text-base font-extrabold text-slate-800">{cls.name}</h3>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                  <School className="w-5 h-5" />
-                </div>
-              </div>
+          {classes.map(cls => {
+            const percentage =
+              cls.capacity > 0
+                ? Math.round(
+                    (cls.totalStudents / cls.capacity) * 100
+                  )
+                : 0;
 
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-slate-600">
-                  <span className="text-slate-400">Class Teacher:</span>
-                  <span className="font-bold text-slate-800">{cls.classTeacher}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span className="text-slate-400">Room / Hall:</span>
-                  <span className="font-semibold text-slate-700">{cls.roomNo}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span className="text-slate-400">Active Sections:</span>
-                  <div className="flex gap-1">
-                    {cls.sections.map(sec => (
-                      <span key={sec} className="px-1.5 py-0.5 bg-slate-100 rounded text-[10px] font-bold text-slate-700">
-                        Sec {sec}
-                      </span>
-                    ))}
+            const full = cls.totalStudents >= cls.capacity;
+
+            return (
+              <div
+                key={cls.id}
+                className="cms-panel p-5 sm:p-6 space-y-4 hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                      {cls.grade}
+                    </span>
+
+                    <h3 className="text-base font-extrabold text-slate-800 mt-1">
+                      {cls.name}
+                    </h3>
+
+                    <span className="inline-flex mt-2 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold">
+                      Division {cls.section || cls.sections[0]}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <School className="w-5 h-5" />
+                    </div>
+
+                    <button
+                      type="button"
+                      title="Edit class"
+                      onClick={() => openEditModal(cls)}
+                      className="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-slate-400 text-[11px]">Enrolled: </span>
-                  <span className="font-bold text-slate-800">{cls.totalStudents} / {cls.capacity}</span>
+                <div className="space-y-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">
+                      Class Teacher
+                    </span>
+                    <span className="font-bold text-slate-800 text-right">
+                      {cls.classTeacher || 'Not Assigned'}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">
+                      Room / Hall
+                    </span>
+                    <span className="font-semibold text-slate-700">
+                      {cls.roomNo || 'Not Assigned'}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">
+                      Division
+                    </span>
+                    <span className="font-bold text-slate-700">
+                      {cls.section || cls.sections[0]}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                  {cls.capacity > 0 ? Math.round((cls.totalStudents / cls.capacity) * 100) : 0}% Occupancy
-                </span>
+
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <span className="text-slate-400 text-[11px]">
+                        Enrolled Students
+                      </span>
+                      <p className="font-bold text-slate-800 text-sm">
+                        {cls.totalStudents} / {cls.capacity}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`px-2 py-1 rounded-full text-[10px] font-bold ${
+                        full
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {full ? 'Full' : `${percentage}% Occupancy`}
+                    </span>
+                  </div>
+
+                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        full ? 'bg-red-500' : 'bg-emerald-500'
+                      }`}
+                      style={{
+                        width: `${Math.min(percentage, 100)}%`,
+                      }}
+                    />
+                  </div>
+
+                  <p className="text-[10px] text-slate-400">
+                    {Math.max(0, cls.capacity - cls.totalStudents)}
+                    {' '}available seats
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       <Modal
-        open={showAddModal}
-        onClose={() => setShowAddModal(false)}
+        open={showModal}
+        onClose={() => {
+          if (!saving) {
+            setShowModal(false);
+            resetForm();
+          }
+        }}
         size="md"
-        title="Add New Academic Class"
-        description="Create a grade with teacher and room allocation"
+        title={editingId ? 'Edit Academic Class' : 'Create Academic Class'}
+        description="Configure the class, division, teacher and seating capacity."
         icon={<School className="h-5 w-5" />}
         footer={
           <>
-            <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setShowModal(false);
+                resetForm();
+              }}
+              disabled={saving}
+            >
               Cancel
             </Button>
-            <Button type="submit" form="add-class-modal-form">
-              Create Class
+
+            <Button
+              type="submit"
+              form="class-management-form"
+              disabled={saving}
+            >
+              {saving
+                ? 'Saving...'
+                : editingId
+                  ? 'Save Changes'
+                  : 'Create Class'}
             </Button>
           </>
         }
       >
-        <form id="add-class-modal-form" onSubmit={handleCreateClass} className="space-y-3 text-xs">
+        <form
+          id="class-management-form"
+          onSubmit={handleSubmit}
+          className="space-y-4 text-xs"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                
+                <label className="cms-label !mb-0">Class Name *</label>
+              </div>
+
+              <Select
+                value={grade}
+                onChange={setGrade}
+                size="sm"
+                className="w-full"
+                options={grades.map(item => ({
+                  value: item,
+                  label: item,
+                }))}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                
+                <label className="cms-label !mb-0">Division / Section *</label>
+              </div>
+
+              <Select
+                value={section}
+                onChange={setSection}
+                size="sm"
+                className="w-full"
+                options={['A', 'B', 'C', 'D'].map(item => ({
+                  value: item,
+                  label: `Division ${item}`,
+                }))}
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="cms-label">Class / grade name</label>
+            <label className="cms-label">
+              Class Capacity *
+            </label>
+
             <input
-              type="text"
-              placeholder="e.g. Class 10 A"
-              value={newClassName}
-              onChange={(e) => setNewClassName(e.target.value)}
+              type="number"
+              min="1"
+              max="1000"
               required
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              value={capacity}
+              onChange={e => setCapacity(Number(e.target.value))}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
             />
+
+            <p className="text-[10px] text-slate-400 mt-1">
+              Maximum number of students permitted in this division.
+            </p>
           </div>
+
           <div>
-            <label className="cms-label">Class teacher</label>
+            <label className="cms-label">
+              Class Teacher
+            </label>
+
             <input
               type="text"
-              placeholder="e.g. Dr. Harish Sen"
-              value={newTeacher}
-              onChange={(e) => setNewTeacher(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              placeholder="Enter class teacher name"
+              value={teacher}
+              onChange={e => setTeacher(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
+
           <div>
-            <label className="cms-label">Room assignment</label>
+            <label className="cms-label">
+              Room / Hall
+            </label>
+
             <input
               type="text"
-              placeholder="e.g. Block E - 101"
-              value={newRoom}
-              onChange={(e) => setNewRoom(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              placeholder="e.g. Block A - 101"
+              value={room}
+              onChange={e => setRoom(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
             />
+          </div>
+
+          <div className="rounded-xl bg-blue-50 border border-blue-100 p-3">
+            <p className="font-bold text-blue-800">
+              Class Preview
+            </p>
+            <p className="text-blue-700 mt-1">
+              {grade} - Division {section}
+            </p>
+            <p className="text-blue-700 mt-1">
+              Capacity: {capacity} students
+            </p>
           </div>
         </form>
       </Modal>
     </div>
   );
 };
+
 
 export const BatchManagementPage: React.FC = () => {
   const { batches, addBatch, deleteBatch } = useApp();
@@ -326,184 +572,460 @@ export const BatchManagementPage: React.FC = () => {
   );
 };
 
-export const SubjectsPage: React.FC = () => {
-  const { subjects, addSubject, deleteSubject } = useApp();
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [dept, setDept] = useState('General');
-  const [classes, setClasses] = useState('Class 1 to 10');
-  const [periods, setPeriods] = useState(5);
-  const [leadTeacher, setLeadTeacher] = useState('');
 
-  const handleCreateSubject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    await addSubject({
-      code: code.trim() || `SUB-${Math.floor(100 + Math.random() * 900)}`,
-      name: name.trim(),
-      dept: dept.trim() || 'General',
-      classes: classes.trim() || 'All Classes',
-      periodsPerWeek: Number(periods) || 4,
-      leadTeacher: leadTeacher.trim() || 'Faculty Head'
-    });
-    setShowAddModal(false);
-    setCode('');
+export const SubjectsPage: React.FC = () => {
+  const {
+    subjects,
+    users,
+    addSubject,
+    updateSubject,
+    deleteSubject
+  } = useApp();
+
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [className, setClassName] = useState('Class 1');
+  const [teacher, setTeacher] = useState('');
+  const [periods, setPeriods] = useState(5);
+  const [dept, setDept] = useState('General');
+
+  const classOptions = Array.from(
+    { length: 10 },
+    (_, i) => `Class ${i + 1}`
+  );
+
+  // Use registered active teacher accounts.
+  const teachers = users.filter(
+    user =>
+      user.role === 'teacher' &&
+      user.status === 'Active'
+  );
+
+  const selectedSubject = subjects.find(
+    subject => subject.id === deleteId
+  );
+
+  const resetForm = () => {
     setName('');
-    setLeadTeacher('');
+    setCode('');
+    setClassName('Class 1');
+    setTeacher('');
+    setPeriods(5);
+    setDept('General');
+    setEditingId(null);
   };
+
+  const openAddModal = () => {
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (subject: typeof subjects[number]) => {
+    setEditingId(subject.id);
+    setName(subject.name);
+    setCode(subject.code);
+    setClassName(subject.classes);
+    setTeacher(subject.leadTeacher);
+    setPeriods(subject.periodsPerWeek);
+    setDept(subject.dept || 'General');
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    if (saving) return;
+    setShowModal(false);
+    resetForm();
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (
+      !name.trim() ||
+      !code.trim() ||
+      !className ||
+      !teacher ||
+      periods < 1 ||
+      periods > 60
+    ) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const payload = {
+        name: name.trim(),
+        code: code.trim().toUpperCase(),
+        dept: dept.trim() || 'General',
+        classes: className,
+        periodsPerWeek: periods,
+        leadTeacher: teacher
+      };
+
+      if (editingId) {
+        await updateSubject(editingId, payload);
+      } else {
+        await addSubject(payload);
+      }
+
+      setShowModal(false);
+      resetForm();
+    } catch (error) {
+      console.error('Subject save failed:', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+
+    setDeleting(true);
+
+    try {
+      await deleteSubject(deleteId);
+      setDeleteId(null);
+    } catch (error) {
+      console.error('Subject deletion failed:', error);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const inputClass =
+    'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
   return (
     <div className="space-y-6">
+
       <PageHeader
         title="Academic Subjects Catalog"
-        description="Curriculum subject codes, weekly period allocations, and department leads"
+        description="Manage subjects, class allocations, assigned teachers and weekly teaching periods."
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+          <Button
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={openAddModal}
+          >
             Add New Subject
           </Button>
         }
       />
 
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="cms-panel p-4">
+          <p className="text-xs text-slate-500">Total Subjects</p>
+          <p className="text-2xl font-bold text-slate-800">
+            {subjects.length}
+          </p>
+        </div>
+
+        <div className="cms-panel p-4">
+          <p className="text-xs text-slate-500">Active Classes</p>
+          <p className="text-2xl font-bold text-blue-600">
+            {new Set(subjects.map(s => s.classes)).size}
+          </p>
+        </div>
+
+        <div className="cms-panel p-4">
+          <p className="text-xs text-slate-500">Assigned Teachers</p>
+          <p className="text-2xl font-bold text-emerald-600">
+            {new Set(subjects.map(s => s.leadTeacher)).size}
+          </p>
+        </div>
+      </div>
+
       {subjects.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="w-7 h-7" />}
           title="No Subjects Configured Yet"
-          description="Add subjects to construct curriculum timetables."
+          description="Add subjects to build your institution's academic curriculum."
           action={
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+            <Button
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={openAddModal}
+            >
               Add First Subject
             </Button>
           }
         />
       ) : (
         <div className="cms-panel overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">Subject Code & Name</th>
-                <th className="py-3.5 px-3">Department</th>
-                <th className="py-3.5 px-3">Class Applicability</th>
-                <th className="py-3.5 px-3">Periods / Week</th>
-                <th className="py-3.5 px-4">Department Head</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {subjects.map(s => (
-                <tr key={s.id} className="hover:bg-slate-50/70">
-                  <td className="py-3.5 px-4">
-                    <span className="font-bold text-slate-800 block">{s.name}</span>
-                    <span className="text-[10px] font-mono text-slate-400">{s.code}</span>
-                  </td>
-                  <td className="py-3.5 px-3 font-semibold text-slate-600">{s.dept}</td>
-                  <td className="py-3.5 px-3">{s.classes}</td>
-                  <td className="py-3.5 px-3 font-bold text-blue-600">{s.periodsPerWeek} Periods</td>
-                  <td className="py-3.5 px-4 font-semibold text-slate-800">{s.leadTeacher}</td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      onClick={() => deleteSubject(s.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete Subject"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[850px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider dark:bg-slate-800">
+                <tr>
+                  <th className="py-4 px-4">Sr. No.</th>
+                  <th className="py-4 px-4">Subject Name</th>
+                  <th className="py-4 px-4">Subject Code</th>
+                  <th className="py-4 px-4">Class</th>
+                  <th className="py-4 px-4">Teacher Name</th>
+                  <th className="py-4 px-4">Periods / Week</th>
+                  <th className="py-4 px-4 text-center">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                {subjects.map((subject, index) => (
+                  <tr
+                    key={subject.id}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
+                  >
+                    <td className="py-4 px-4 font-semibold text-slate-500">
+                      {index + 1}
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <span className="font-bold text-slate-800 dark:text-white">
+                        {subject.name}
+                      </span>
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-mono font-bold">
+                        {subject.code}
+                      </span>
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                        {subject.classes || '—'}
+                      </span>
+                    </td>
+
+                    <td className="py-4 px-4 font-semibold text-slate-700 dark:text-slate-200">
+                      {subject.leadTeacher || 'Not Assigned'}
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <span className="font-bold text-blue-600">
+                        {subject.periodsPerWeek}
+                      </span>
+                      <span className="text-slate-400 ml-1">
+                        periods
+                      </span>
+                    </td>
+
+                    <td className="py-4 px-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(subject)}
+                          title="Edit Subject"
+                          className="p-2 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeleteId(subject.id)}
+                          title="Delete Subject"
+                          className="p-2 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
+      {/* ADD / EDIT SUBJECT MODAL */}
+
       <Modal
-        open={showAddModal}
-        onClose={() => setShowAddModal(false)}
+        open={showModal}
+        onClose={closeModal}
         size="md"
-        title="Add Academic Subject"
-        description="Register curriculum subject and lead teacher"
+        title={editingId ? 'Edit Academic Subject' : 'Add Academic Subject'}
+        description={
+          editingId
+            ? 'Update subject information and teacher allocation.'
+            : 'Register a new subject and assign its class and teacher.'
+        }
         icon={<BookOpen className="h-5 w-5" />}
         footer={
           <>
-            <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={closeModal}
+              disabled={saving}
+            >
               Cancel
             </Button>
-            <Button type="submit" form="add-subject-modal-form">
-              Save Subject
+
+            <Button
+              type="submit"
+              form="subject-management-form"
+              disabled={saving}
+            >
+              {saving
+                ? 'Saving...'
+                : editingId
+                  ? 'Update Subject'
+                  : 'Save Subject'}
             </Button>
           </>
         }
       >
-        <form id="add-subject-modal-form" onSubmit={handleCreateSubject} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="cms-label">Subject name</label>
-              <input
-                type="text"
-                placeholder="e.g. Mathematics"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
-              />
-            </div>
-            <div>
-              <label className="cms-label">Subject code</label>
-              <input
-                type="text"
-                placeholder="e.g. MTH-101"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="cms-label">Department</label>
-              <input
-                type="text"
-                placeholder="e.g. Science & Math"
-                value={dept}
-                onChange={(e) => setDept(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
-              />
-            </div>
-            <div>
-              <label className="cms-label">Periods / week</label>
-              <input
-                type="number"
-                value={periods}
-                onChange={(e) => setPeriods(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
-              />
-            </div>
-          </div>
+        <form
+          id="subject-management-form"
+          onSubmit={handleSave}
+          className="space-y-4 text-xs"
+        >
           <div>
-            <label className="cms-label">Class applicability</label>
+            <label className="cms-label">Subject Name *</label>
             <input
-              type="text"
-              placeholder="e.g. Class 1 to 10"
-              value={classes}
-              onChange={(e) => setClasses(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className={inputClass}
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="e.g. Mathematics"
+              required
+              maxLength={160}
             />
           </div>
+
           <div>
-            <label className="cms-label">Lead teacher</label>
+            <label className="cms-label">Subject Code *</label>
             <input
-              type="text"
-              placeholder="e.g. Mrs. Sunita Dixit"
-              value={leadTeacher}
-              onChange={(e) => setLeadTeacher(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className={inputClass}
+              value={code}
+              onChange={e => setCode(e.target.value.toUpperCase())}
+              placeholder="e.g. MTH-101"
+              required
+              maxLength={80}
+            />
+          </div>
+
+          <div>
+            <label className="cms-label">Class *</label>
+            <select
+              className={inputClass}
+              value={className}
+              onChange={e => setClassName(e.target.value)}
+              required
+            >
+              {classOptions.map(cls => (
+                <option key={cls} value={cls}>
+                  {cls}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="cms-label">Subject Teacher *</label>
+            <select
+              className={inputClass}
+              value={teacher}
+              onChange={e => setTeacher(e.target.value)}
+              required
+            >
+              <option value="">Select Subject Teacher</option>
+
+              {teachers.map(person => (
+                <option key={person.id} value={person.name}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+
+            {teachers.length === 0 && (
+              <p className="mt-2 text-amber-600">
+                No active teacher accounts found. Register or activate a teacher first.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="cms-label">Periods Per Week *</label>
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={periods}
+              onChange={e => setPeriods(Number(e.target.value))}
+              className={inputClass}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="cms-label">Department</label>
+            <input
+              className={inputClass}
+              value={dept}
+              onChange={e => setDept(e.target.value)}
+              placeholder="e.g. Science"
             />
           </div>
         </form>
       </Modal>
+
+      {/* STYLED DELETE CONFIRMATION */}
+
+      <Modal
+        open={Boolean(deleteId)}
+        onClose={() => !deleting && setDeleteId(null)}
+        size="md"
+        title="Delete Subject?"
+        description="Please confirm this action before proceeding."
+        icon={<Trash2 className="h-5 w-5 text-rose-600" />}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDeleteId(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-rose-600 hover:bg-rose-700"
+            >
+              {deleting ? 'Deleting...' : 'Yes, Delete'}
+            </Button>
+          </>
+        }
+      >
+        <div className="rounded-xl border border-rose-100 bg-rose-50 p-4 space-y-2">
+          <p className="text-xs text-rose-700">
+            You are about to remove this subject from the active curriculum:
+          </p>
+
+          <p className="font-bold text-slate-800">
+            {selectedSubject?.name || 'Selected subject'}
+          </p>
+
+          <p className="text-xs text-slate-500">
+            {selectedSubject?.code}
+          </p>
+
+          <p className="text-xs text-rose-600">
+            This subject will be archived and removed from the active subject list.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 };
+
 
 export const TeacherAssignmentPage: React.FC = () => {
   const { teacherAssignments, addTeacherAssignment, deleteTeacherAssignment } = useApp();

@@ -153,18 +153,18 @@ export const DEFAULT_USERS: UserAccount[] = [
     department: 'PTA Committee',
     assignedBranch: 'Apex Main Campus'
   },
-  {
-    id: 'usr-student-demo',
-    name: 'Aarav Shah',
-    email: 'aarav.shah@apexschool.edu',
-    role: 'student',
-    phone: '+91 98111 22233',
-    status: 'Active',
-    createdAt: '2026-04-01',
-    department: 'Class 5 A',
-    studentId: 'STU-DEMO-1',
-    mustChangePassword: true,
-  }
+  // {
+  //   id: 'usr-student-demo',
+  //   name: 'Aarav Shah',
+  //   email: 'aarav.shah@apexschool.edu',
+  //   role: 'student',
+  //   phone: '+91 98111 22233',
+  //   status: 'Active',
+  //   createdAt: '2026-04-01',
+  //   department: 'Class 5 A',
+  //   studentId: 'STU-DEMO-1',
+  //   mustChangePassword: true,
+  // }
 ];
 
 export const DEMO_STUDENT: Student = {

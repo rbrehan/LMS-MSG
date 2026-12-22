@@ -31,6 +31,7 @@ const schema = z.object({
   paidFee: z.coerce.number().min(0).optional(),
   feeStatus: z.enum(["Paid", "Partial", "Pending"]).optional(),
   attendanceRate: z.coerce.number().min(0).max(100).optional(),
+  referralSource: z.string().trim().max(120).optional(),
   referenceName: z.string().trim().optional(),
   referencePhone: z.string().trim().optional(),
   referenceRelation: z.string().trim().optional(),
@@ -74,6 +75,7 @@ function normalize(body: any) {
         : String(body.feeStatus ?? body.fee_status).toLowerCase() === "partial" ? "Partial" : "Pending"
       : undefined,
     attendanceRate: body.attendanceRate ?? body.attendance_rate,
+    referralSource: body.referralSource ?? body.referral_source,
     referenceName: body.referenceName ?? body.reference_name,
     referencePhone: body.referencePhone ?? body.reference_phone,
     referenceRelation: body.referenceRelation ?? body.reference_relation,
@@ -115,6 +117,7 @@ function toApiStudent(row: any, parent?: any, classRow?: any, batch?: any) {
     total_fee: Number(row.total_fee || 0),
     paid_fee: Number(row.paid_fee || 0),
     attendance_rate: Number(row.attendance_rate || 0),
+    referral_source: row.referral_source || "",
     reference_name: row.reference_name || "",
     reference_phone: row.reference_phone || "",
     reference_relation: row.reference_relation || "",
@@ -152,8 +155,9 @@ async function enrich(rows: any[], accountId: string) {
   const parentIds = [...new Set(rows.map(r => r.parent_id).filter(Boolean))];
   const classIds = [...new Set(rows.map(r => r.class_id).filter(Boolean))];
   const batchIds = [...new Set(rows.map(r => r.batch_id).filter(Boolean))];
+  const studentIds = rows.map(row => row.id);
 
-  const [p, c, b] = await Promise.all([
+  const [p, c, b, linksResult] = await Promise.all([
     parentIds.length
       ? supabaseAdmin.from("parents").select("*").eq("account_id", accountId).in("id", parentIds)
       : Promise.resolve({ data: [], error: null }),
@@ -162,14 +166,29 @@ async function enrich(rows: any[], accountId: string) {
       : Promise.resolve({ data: [], error: null }),
     batchIds.length
       ? supabaseAdmin.from("batches").select("*").eq("account_id", accountId).in("id", batchIds)
+      : Promise.resolve({ data: [], error: null }),
+    studentIds.length
+      ? supabaseAdmin
+          .from("student_subjects")
+          .select("student_id, subject_id")
+          .eq("account_id", accountId)
+          .in("student_id", studentIds)
       : Promise.resolve({ data: [], error: null })
   ]);
 
   if (p.error || c.error || b.error) throw p.error || c.error || b.error;
+  if (linksResult.error) throw linksResult.error;
 
   const parents = new Map((p.data || []).map((x: any) => [x.id, x]));
   const classes = new Map((c.data || []).map((x: any) => [x.id, x]));
   const batches = new Map((b.data || []).map((x: any) => [x.id, x]));
+
+  const subjectIdsByStudent = new Map<string, string[]>();
+  for (const link of linksResult.data || []) {
+    const current = subjectIdsByStudent.get(link.student_id) || [];
+    current.push(link.subject_id);
+    subjectIdsByStudent.set(link.student_id, current);
+  }
 
   return Promise.all(
     rows.map(async (row) => {
@@ -187,7 +206,8 @@ async function enrich(rows: any[], accountId: string) {
       return {
         ...student,
         profile_photo_url: photoUrl,
-        avatar: photoUrl
+        avatar: photoUrl,
+        subject_ids: subjectIdsByStudent.get(row.id) || []
       };
     })
   );
@@ -313,6 +333,7 @@ router.post("/", async (req, res) => {
       paid_fee: input.paidFee ?? 0,
       fee_status: (input.feeStatus || "Pending").toLowerCase(),
       attendance_rate: input.attendanceRate ?? 0,
+      referral_source: input.referralSource || null,
       reference_name: input.referenceName || null,
       reference_phone: input.referencePhone || null,
       reference_relation: input.referenceRelation || null,
@@ -377,6 +398,7 @@ router.put("/:id", async (req, res) => {
       dob: "date_of_birth", section: "section", bloodGroup: "blood_group",
       emergencyContact: "emergency_contact", totalFee: "total_fee",
       paidFee: "paid_fee", attendanceRate: "attendance_rate",
+      referralSource: "referral_source",
       referenceName: "reference_name", referencePhone: "reference_phone",
       referenceRelation: "reference_relation", hasSiblingEnrolled: "has_sibling_enrolled",
       siblingStudentId: "sibling_student_id", schoolName: "school_name",

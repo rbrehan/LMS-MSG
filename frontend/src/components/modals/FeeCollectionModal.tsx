@@ -6,6 +6,7 @@ import { Button, Modal, Select } from '../ui';
 interface FeeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultStudentId?: string;
   defaultStudentName?: string;
   defaultAmount?: number;
 }
@@ -13,6 +14,7 @@ interface FeeModalProps {
 export const FeeCollectionModal: React.FC<FeeModalProps> = ({
   isOpen,
   onClose,
+  defaultStudentId = '',
   defaultStudentName = '',
   defaultAmount = 0,
 }) => {
@@ -43,6 +45,7 @@ export const FeeCollectionModal: React.FC<FeeModalProps> = ({
     if (!isOpen) return;
 
     const matched =
+      students.find((s) => s.id === defaultStudentId) ||
       students.find((s) => s.name === defaultStudentName) ||
       students.find((s) => (s.totalFee || 0) > (s.paidFee || 0)) ||
       students[0] ||
@@ -64,7 +67,7 @@ export const FeeCollectionModal: React.FC<FeeModalProps> = ({
     setPaidAmount(0);
     // Reset only when opening — not on every students refresh mid-edit
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, defaultStudentName, defaultAmount]);
+  }, [isOpen, defaultStudentId, defaultStudentName, defaultAmount]);
 
   const handleStudentSelect = (id: string) => {
     setSelectedStudentId(id);

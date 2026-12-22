@@ -1,4 +1,3 @@
-
 import { randomBytes } from "crypto";
 import { supabaseAdmin } from "../../config/supabase";
 import type { AuthContext } from "../../middleware/requireAuth";
@@ -13,7 +12,7 @@ const STAFF_ROLES = [
 ];
 
 const STAFF_SELECT =
-  "id, account_id, name, email, role, phone, status, department, assigned_branch, avatar, last_login, permissions, created_at";
+  "id, account_id, name, email, role, phone, status, department, assigned_branch, avatar, last_login, permissions, teaching_subject_ids, is_class_teacher, class_teacher_class_id, created_at";
 
 function validateRole(role: string) {
   if (!STAFF_ROLES.includes(role)) {
@@ -33,6 +32,69 @@ function normalizeEmail(email: string) {
 
 function generatePassword() {
   return `Ap!${randomBytes(18).toString("base64url")}9`;
+}
+
+async function validateTeachingAssignments(
+  accountId: string,
+  subjectIds: unknown,
+  isClassTeacher: unknown,
+  classId: unknown
+) {
+  if (
+    subjectIds !== undefined &&
+    (!Array.isArray(subjectIds) ||
+      subjectIds.some((id) => typeof id !== "string"))
+  ) {
+    throw new Error("Invalid teaching subjects.");
+  }
+
+  const ids = Array.isArray(subjectIds)
+    ? [...new Set(subjectIds)]
+    : undefined;
+
+  if (ids && ids.length) {
+    const { data, error } = await supabaseAdmin
+      .from("subjects")
+      .select("id")
+      .eq("account_id", accountId)
+      .eq("status", "active")
+      .in("id", ids);
+
+    if (error) throw new Error(error.message);
+
+    if ((data || []).length !== ids.length) {
+      throw new Error("One or more selected subjects are invalid.");
+    }
+  }
+
+  if (
+    isClassTeacher === true &&
+    (typeof classId !== "string" || !classId)
+  ) {
+    throw new Error("Please select a class for the class teacher.");
+  }
+
+  if (isClassTeacher === false && classId) {
+    throw new Error("A non-class-teacher cannot have a class assignment.");
+  }
+
+  if (isClassTeacher === true) {
+    const { data, error } = await supabaseAdmin
+      .from("classes")
+      .select("id")
+      .eq("account_id", accountId)
+      .eq("id", classId)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("Selected class does not exist.");
+  }
+
+  return {
+    teaching_subject_ids: ids,
+    is_class_teacher: isClassTeacher,
+    class_teacher_class_id: isClassTeacher ? classId : null
+  };
 }
 
 export async function listStaff(auth: AuthContext) {
@@ -60,6 +122,13 @@ export async function createStaff(
   }
 
   validateRole(role);
+
+  const teaching = await validateTeachingAssignments(
+    auth.accountId,
+    input.teaching_subject_ids || [],
+    input.is_class_teacher === true,
+    input.class_teacher_class_id || null
+  );
 
   const { data: existing } = await supabaseAdmin
     .from("staff_users")
@@ -121,7 +190,8 @@ export async function createStaff(
         department: input.department || null,
         assigned_branch: input.assigned_branch || null,
         status: "Active",
-        permissions: []
+        permissions: [],
+        ...teaching
       })
       .select(STAFF_SELECT)
       .single();
@@ -201,6 +271,32 @@ export async function updateStaff(
     throw new Error(
       "Email changes require a separate Supabase Auth email-update workflow."
     );
+  }
+
+  if (
+    input.teaching_subject_ids !== undefined ||
+    input.is_class_teacher !== undefined ||
+    input.class_teacher_class_id !== undefined
+  ) {
+    const teaching = await validateTeachingAssignments(
+      auth.accountId,
+      input.teaching_subject_ids,
+      input.is_class_teacher,
+      input.class_teacher_class_id
+    );
+
+    if (teaching.teaching_subject_ids !== undefined) {
+      updates.teaching_subject_ids = teaching.teaching_subject_ids;
+    }
+
+    if (teaching.is_class_teacher !== undefined) {
+      updates.is_class_teacher = teaching.is_class_teacher;
+    }
+
+    if (teaching.class_teacher_class_id !== undefined) {
+      updates.class_teacher_class_id =
+        teaching.class_teacher_class_id;
+    }
   }
 
   const profileUpdates: Record<string, any> = {};

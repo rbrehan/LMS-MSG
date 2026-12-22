@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ClipboardList, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Button, EmptyState, Modal, PageHeader, Select } from '../../components/ui';
-import type { AssignmentItem, QuizItem, QuizQuestion, Student } from '../../types';
+import type { AssignmentItem, QuizItem, QuizAttempt, QuizQuestion, Student } from '../../types';
 
 const CLASS_LEVELS = [
   'Nursery', 'LKG', 'UKG',
@@ -14,8 +14,12 @@ const field =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20';
 
 function audienceLabel(item: AssignmentItem) {
-  if (item.audience === 'students') return `${item.studentIds.length} selected student${item.studentIds.length === 1 ? '' : 's'}`;
-  return item.section && item.section !== 'All' ? `${item.className} · Section ${item.section}` : `${item.className} · All sections`;
+  if (item.audience === 'students') {
+    return `${item.studentIds.length} selected student${item.studentIds.length === 1 ? '' : 's'}`;
+  }
+  return item.section && item.section !== 'All'
+    ? `${item.className} · Section ${item.section}`
+    : `${item.className} · All sections`;
 }
 
 export function AssignmentsPage() {
@@ -43,6 +47,10 @@ export function AssignmentsPage() {
   const [section, setSection] = useState('All');
   const [picked, setPicked] = useState<string[]>([]);
   const [gradeDraft, setGradeDraft] = useState<Record<string, { marks: string; feedback: string }>>({});
+  const [classFilter, setClassFilter] = useState('All');
+  const [assignmentFilter, setAssignmentFilter] = useState('All');
+  const [assignmentPage, setAssignmentPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   useEffect(() => {
     if (!assignments.some((item) => item.id === activeId)) {
@@ -57,6 +65,72 @@ export function AssignmentsPage() {
 
   const active = assignments.find((item) => item.id === activeId) ?? null;
   const activeSubs = submissions.filter((item) => item.assignmentId === active?.id);
+
+  const assignmentClasses = useMemo(
+    () => ['All', ...Array.from(new Set(assignments.map((a) => a.className).filter(Boolean)))],
+    [assignments],
+  );
+
+  const assignmentRows = useMemo(() => {
+    return assignments.flatMap((assignment) => {
+      const assignedStudents = students.filter((student) => {
+        if (assignment.audience === 'students') {
+          return assignment.studentIds.includes(student.id);
+        }
+
+        return (
+          student.className === assignment.className &&
+          (!assignment.section ||
+            assignment.section === 'All' ||
+            assignment.section === student.section)
+        );
+      });
+
+      return assignedStudents.map((student) => {
+        const submission = submissions.find(
+          (item) =>
+            item.assignmentId === assignment.id &&
+            item.studentId === student.id,
+        );
+
+        const status = !submission
+          ? 'Not submitted'
+          : submission.marks == null
+            ? 'Submitted'
+            : 'Verified';
+
+        return {
+          id: `${assignment.id}-${student.id}`,
+          assignment,
+          student,
+          submission,
+          status,
+        };
+      });
+    });
+  }, [assignments, students, submissions]);
+
+  const filteredAssignmentRows = assignmentRows.filter((row) => {
+    const classMatches =
+      classFilter === 'All' ||
+      row.student.className === classFilter;
+
+    const assignmentMatches =
+      assignmentFilter === 'All' ||
+      row.assignment.id === assignmentFilter;
+
+    return classMatches && assignmentMatches;
+  });
+
+  const assignmentPageCount = Math.max(
+    1,
+    Math.ceil(filteredAssignmentRows.length / PAGE_SIZE),
+  );
+
+  const paginatedAssignmentRows = filteredAssignmentRows.slice(
+    (assignmentPage - 1) * PAGE_SIZE,
+    assignmentPage * PAGE_SIZE,
+  );
 
   const toggleStudent = (id: string) => {
     setPicked((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -120,91 +194,283 @@ export function AssignmentsPage() {
         <EmptyState
           icon={<ClipboardList className="h-7 w-7" />}
           title="No assignments yet"
-          description="Create the first task. Students will see it after they sign in."
+          description="Create the first assignment. Students will see it after they sign in."
           action={<Button onClick={() => setOpen(true)}>New assignment</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
-          <div className="cms-panel divide-y divide-slate-100 overflow-hidden">
-            {assignments.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveId(item.id)}
-                className={`w-full px-4 py-3 text-left ${activeId === item.id ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
-              >
-                <p className="text-xs font-bold text-slate-800">{item.title}</p>
-                <p className="mt-1 text-[11px] text-slate-500">{audienceLabel(item)} · Due {item.dueDate}</p>
-              </button>
-            ))}
+        <div className="cms-panel overflow-hidden">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Assignment submissions
+              </h3>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Track submissions and verify student work.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <div>
+                <label className="cms-label">Class filter</label>
+                <select
+                  className={field}
+                  value={classFilter}
+                  onChange={(event) => {
+                    setClassFilter(event.target.value);
+                    setAssignmentPage(1);
+                  }}
+                >
+                  {assignmentClasses.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="cms-label">Assignment filter</label>
+                <select
+                  className={field}
+                  value={assignmentFilter}
+                  onChange={(event) => {
+                    setAssignmentFilter(event.target.value);
+                    setAssignmentPage(1);
+                  }}
+                >
+                  <option value="All">All assignments</option>
+                  {assignments.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
 
-          {active ? (
-            <div className="cms-panel space-y-4 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{active.title}</h3>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {audienceLabel(active)} · {active.maxMarks} marks · by {active.createdBy}
-                  </p>
-                </div>
-                <Button variant="danger" size="sm" leftIcon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => void deleteAssignment(active.id)}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1100px] text-left text-xs">
+              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Sr. No.</th>
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Class</th>
+                  <th className="px-4 py-3">Assignment</th>
+                  <th className="px-4 py-3">Due date</th>
+                  <th className="px-4 py-3">Uploaded PDF</th>
+                  <th className="px-4 py-3">Submitted at</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Marks</th>
+                  <th className="px-4 py-3">Action</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {paginatedAssignmentRows.map((row, index) => {
+                  const submission = row.submission;
+                  const assignment = row.assignment;
+
+                  return (
+                    <tr key={row.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-500">
+                        {(assignmentPage - 1) * PAGE_SIZE + index + 1}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <p className="font-bold text-slate-800">
+                          {row.student.name}
+                        </p>
+                        <p className="mt-1 text-[10px] text-slate-400">
+                          Roll: {row.student.rollNo || '—'}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-600">
+                        {row.student.className} · {row.student.section}
+                      </td>
+
+                      <td className="px-4 py-3 font-semibold text-slate-700">
+                        {assignment.title}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-500">
+                        {assignment.dueDate || '—'}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {submission?.fileData ? (
+                          <a
+                            href={submission.fileData}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-bold text-blue-600 hover:underline"
+                          >
+                            {submission.fileName || 'Open PDF'}
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">Not uploaded</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-500">
+                        {submission?.submittedAt
+                          ? new Date(submission.submittedAt).toLocaleString()
+                          : '—'}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${row.status === 'Verified'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : row.status === 'Submitted'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                        >
+                          {row.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 font-bold text-slate-700">
+                        {submission?.marks != null
+                          ? `${submission.marks}/${assignment.maxMarks}`
+                          : '—'}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {submission ? (
+                          <div className="flex min-w-[230px] items-center gap-2">
+                            <input
+                              type="number"
+                              min={0}
+                              max={assignment.maxMarks}
+                              placeholder={`0-${assignment.maxMarks}`}
+                              className={`${field} max-w-[75px]`}
+                              value={
+                                gradeDraft[submission.id]?.marks ??
+                                (submission.marks ?? '')
+                              }
+                              onChange={(event) =>
+                                setGradeDraft((prev) => ({
+                                  ...prev,
+                                  [submission.id]: {
+                                    marks: event.target.value,
+                                    feedback:
+                                      prev[submission.id]?.feedback ??
+                                      submission.feedback,
+                                  },
+                                }))
+                              }
+                            />
+
+                            <input
+                              placeholder="Feedback"
+                              className={`${field} max-w-[120px]`}
+                              value={
+                                gradeDraft[submission.id]?.feedback ??
+                                submission.feedback
+                              }
+                              onChange={(event) =>
+                                setGradeDraft((prev) => ({
+                                  ...prev,
+                                  [submission.id]: {
+                                    marks:
+                                      prev[submission.id]?.marks ??
+                                      String(submission.marks ?? ''),
+                                    feedback: event.target.value,
+                                  },
+                                }))
+                              }
+                            />
+
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                saveGrade(submission.id, assignment.maxMarks)
+                              }
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">Awaiting PDF</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {paginatedAssignmentRows.length === 0 && (
+                  <tr>
+                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                      No assignment records match these filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+            <p className="text-[11px] text-slate-500">
+              Showing {filteredAssignmentRows.length === 0 ? 0 : (assignmentPage - 1) * PAGE_SIZE + 1}
+              {' '}to{' '}
+              {Math.min(assignmentPage * PAGE_SIZE, filteredAssignmentRows.length)}
+              {' '}of {filteredAssignmentRows.length} records
+            </p>
+
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={assignmentPage <= 1}
+                onClick={() => setAssignmentPage((page) => Math.max(1, page - 1))}
+              >
+                Previous
+              </Button>
+
+              <span className="text-[11px] font-bold text-slate-600">
+                Page {assignmentPage} / {assignmentPageCount}
+              </span>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={assignmentPage >= assignmentPageCount}
+                onClick={() =>
+                  setAssignmentPage((page) =>
+                    Math.min(assignmentPageCount, page + 1),
+                  )
+                }
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
+            <p className="text-[11px] text-slate-500">
+              Manage assignment questions and delete assignments here.
+            </p>
+            {assignments.map((item) => (
+              <div key={item.id} className="flex items-center gap-2">
+                <span className="max-w-[180px] truncate text-xs font-semibold text-slate-700">
+                  {item.title}
+                </span>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={() => {
+                    if (window.confirm(`Delete assignment "${item.title}"?`)) {
+                      void deleteAssignment(item.id);
+                    }
+                  }}
+                >
                   Delete
                 </Button>
               </div>
-              <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">{active.question}</p>
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-400">Answers</h4>
-                {activeSubs.length === 0 ? (
-                  <p className="text-xs text-slate-500">No PDF submitted yet.</p>
-                ) : (
-                  activeSubs.map((sub) => (
-                    <div key={sub.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-slate-800">{sub.studentName}</p>
-                        <a href={sub.fileData} download={sub.fileName} className="text-[11px] font-bold text-blue-600">
-                          {sub.fileName}
-                        </a>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_auto]">
-                        <input
-                          type="number"
-                          min={0}
-                          max={active.maxMarks}
-                          placeholder={`0–${active.maxMarks}`}
-                          value={gradeDraft[sub.id]?.marks ?? (sub.marks ?? '')}
-                          onChange={(event) =>
-                            setGradeDraft((prev) => ({
-                              ...prev,
-                              [sub.id]: { marks: event.target.value, feedback: prev[sub.id]?.feedback ?? sub.feedback },
-                            }))
-                          }
-                          className={field}
-                        />
-                        <input
-                          placeholder="Feedback for the student"
-                          value={gradeDraft[sub.id]?.feedback ?? sub.feedback}
-                          onChange={(event) =>
-                            setGradeDraft((prev) => ({
-                              ...prev,
-                              [sub.id]: { marks: prev[sub.id]?.marks ?? String(sub.marks ?? ''), feedback: event.target.value },
-                            }))
-                          }
-                          className={field}
-                        />
-                        <Button size="sm" onClick={() => saveGrade(sub.id, active.maxMarks)}>
-                          Save grade
-                        </Button>
-                      </div>
-                      {sub.marks != null ? (
-                        <p className="text-[11px] font-semibold text-emerald-700">Graded {sub.marks}/{active.maxMarks}</p>
-                      ) : null}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          ) : null}
+            ))}
+          </div>
         </div>
       )}
 
@@ -309,6 +575,14 @@ const emptyQuestion = (): QuizQuestion => ({
   marks: 1,
 });
 
+type QuizPerformanceRow = {
+  id: string;
+  quiz: QuizItem;
+  attempt: QuizAttempt | null;
+  studentName: string;
+  status: 'Published' | 'Awaiting publication' | 'Not attempted';
+};
+
 export function QuizzesPage() {
   const {
     students,
@@ -334,6 +608,11 @@ export function QuizzesPage() {
   const [positiveMarks, setPositiveMarks] = useState('1');
   const [negativeMarks, setNegativeMarks] = useState('0');
   const [questions, setQuestions] = useState<QuizQuestion[]>([emptyQuestion()]);
+  const [quizClassFilter, setQuizClassFilter] = useState('All');
+  const [quizFilter, setQuizFilter] = useState('All');
+  const [quizPage, setQuizPage] = useState(1);
+  const [publishingIds, setPublishingIds] = useState<Record<string, boolean>>({});
+  const PAGE_SIZE = 10;
 
   useEffect(() => {
     if (!quizzes.some((item) => item.id === activeId)) {
@@ -348,6 +627,100 @@ export function QuizzesPage() {
 
   const active = quizzes.find((item) => item.id === activeId) ?? null;
   const attempts = quizAttempts.filter((item) => item.quizId === active?.id);
+
+  const quizClasses = useMemo(
+    () => [
+      'All',
+      ...Array.from(
+        new Set(
+          quizzes
+            .map((q) => q.className)
+            .filter((className): className is string => Boolean(className))
+        )
+      ),
+    ],
+    [quizzes]
+  );
+
+  const quizRows = useMemo<QuizPerformanceRow[]>(() => {
+    const rows: QuizPerformanceRow[] = [];
+
+    quizzes.forEach((quiz) => {
+      const quizAttemptsForQuiz = quizAttempts.filter(
+        (attempt) => attempt.quizId === quiz.id
+      );
+
+      if (quizAttemptsForQuiz.length === 0) {
+        rows.push({
+          id: `${quiz.id}-not-attempted`,
+          quiz,
+          attempt: null,
+          studentName: 'No student attempt',
+          status: 'Not attempted',
+        });
+
+        return;
+      }
+
+      quizAttemptsForQuiz.forEach((attempt) => {
+        rows.push({
+          id: attempt.id,
+          quiz,
+          attempt,
+          studentName: attempt.studentName,
+          status: attempt.published
+            ? 'Published'
+            : 'Awaiting publication',
+        });
+      });
+    });
+
+    return rows;
+  }, [quizzes, quizAttempts]);
+
+  const filteredQuizRows = useMemo(
+    () =>
+      quizRows.filter((row) => {
+        const classMatches =
+          quizClassFilter === 'All' ||
+          row.quiz.className === quizClassFilter;
+
+        const quizMatches =
+          quizFilter === 'All' ||
+          row.quiz.id === quizFilter;
+
+        return classMatches && quizMatches;
+      }),
+    [quizRows, quizClassFilter, quizFilter]
+  );
+
+  const quizPageCount = Math.max(
+    1,
+    Math.ceil(filteredQuizRows.length / PAGE_SIZE)
+  );
+
+  const paginatedQuizRows = useMemo(
+    () =>
+      filteredQuizRows.slice(
+        (quizPage - 1) * PAGE_SIZE,
+        quizPage * PAGE_SIZE
+      ),
+    [filteredQuizRows, quizPage]
+  );
+
+  const handlePublishResult = async (attemptId: string) => {
+    if (publishingIds[attemptId]) return;
+    setPublishingIds((prev) => ({ ...prev, [attemptId]: true }));
+    try {
+      await publishQuizAttempt(attemptId, '');
+    } finally {
+      setPublishingIds((prev) => {
+        const next = { ...prev };
+        delete next[attemptId];
+        return next;
+      });
+    }
+  };
 
   const handleCreate = (event: FormEvent) => {
     event.preventDefault();
@@ -407,86 +780,233 @@ export function QuizzesPage() {
         <EmptyState
           icon={<ClipboardList className="h-7 w-7" />}
           title="No quizzes yet"
-          description="A quiz is for one class. Students take it once from their portal."
+          description="Create a quiz for a class. Students can take it from their portal."
           action={<Button onClick={() => setOpen(true)}>New quiz</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
-          <div className="cms-panel divide-y divide-slate-100 overflow-hidden">
-            {quizzes.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveId(item.id)}
-                className={`w-full px-4 py-3 text-left ${activeId === item.id ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
-              >
-                <p className="text-xs font-bold text-slate-800">{item.title}</p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {item.subjectName || 'Subject'} · {item.className}
-                  · {item.questions.length} questions · {item.total_marks || 0} marks
-                </p>
-              </button>
-            ))}
-          </div>
-          {active ? (
-            <div className="cms-panel space-y-4 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{active.title}</h3>
-                  <p className="mt-1 text-[11px] text-slate-500">Due {active.dueDate} · by {active.createdBy}</p>
-                </div>
-                <Button variant="danger" size="sm" onClick={() => void deleteQuiz(active.id)}>Delete</Button>
-              </div>
-              <ol className="space-y-2 text-xs text-slate-700">
-                {active.questions.map((question, index) => (
-                  <li key={question.id} className="rounded-xl bg-slate-50 p-3">
-                    <p className="font-bold">{index + 1}. {question.prompt}</p>
-                    <p className="mt-1 text-slate-500">Correct: {question.options[question.correctIndex]}</p>
-                  </li>
-                ))}
-              </ol>
+        <div className="cms-panel overflow-hidden">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Quiz performance
+              </h3>
+              <p className="mt-1 text-[11px] text-slate-500">
+                View student attempts, marks and publication status.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-400">Results</h4>
-                {attempts.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-500">No one has submitted yet.</p>
-                ) : (
-                  <div className="mt-2 divide-y divide-slate-100">
-                    {attempts.map((attempt) => (
-                      <div
-                        key={attempt.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-semibold text-slate-800">{attempt.studentName}</p>
-                          <p className="mt-1 text-slate-500">
-                            {attempt.published ? 'Published' : 'Awaiting publication'}
-                          </p>
-                          {attempt.feedback ? (
-                            <p className="mt-1 text-slate-500">{attempt.feedback}</p>
-                          ) : null}
-                        </div>
+                <label className="cms-label">Class filter</label>
+                <select
+                  className={field}
+                  value={quizClassFilter}
+                  onChange={(event) => {
+                    setQuizClassFilter(event.target.value);
+                    setQuizPage(1);
+                  }}
+                >
+                  {quizClasses.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
 
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-blue-700">
-                            {attempt.score}/{attempt.total_marks || active.total_marks || active.questions.length}
-                          </span>
-
-                          {!attempt.published ? (
-                            <Button
-                              size="sm"
-                              onClick={() => void publishQuizAttempt(attempt.id, '')}
-                            >
-                              Publish result
-                            </Button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <div>
+                <label className="cms-label">Quiz filter</label>
+                <select
+                  className={field}
+                  value={quizFilter}
+                  onChange={(event) => {
+                    setQuizFilter(event.target.value);
+                    setQuizPage(1);
+                  }}
+                >
+                  <option value="All">All quizzes</option>
+                  {quizzes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          ) : null}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[950px] text-left text-xs">
+              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Sr. No.</th>
+                  <th className="px-4 py-3">Quiz</th>
+                  <th className="px-4 py-3">Class</th>
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Questions</th>
+                  <th className="px-4 py-3">Submitted at</th>
+                  <th className="px-4 py-3">Score</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Action</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {paginatedQuizRows.map((row, index) => {
+                  const attempt = row.attempt;
+                  const total =
+                    row.quiz.total_marks ||
+                    row.quiz.questions.length;
+                  const isPublishing = attempt ? Boolean(publishingIds[attempt.id]) : false;
+
+                  return (
+                    <tr key={row.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-500">
+                        {(quizPage - 1) * PAGE_SIZE + index + 1}
+                      </td>
+
+                      <td className="px-4 py-3 font-bold text-slate-800">
+                        {row.quiz.title}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-600">
+                        {row.quiz.className}
+                        {row.quiz.section !== 'All'
+                          ? ` · ${row.quiz.section}`
+                          : ''}
+                      </td>
+
+                      <td className="px-4 py-3 font-semibold text-slate-700">
+                        {row.studentName}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-600">
+                        {row.quiz.questions.length}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-500">
+                        {attempt?.submittedAt
+                          ? new Date(attempt.submittedAt).toLocaleString()
+                          : '—'}
+                      </td>
+
+                      <td className="px-4 py-3 font-bold text-blue-700">
+                        {attempt ? `${attempt.score}/${total}` : '—'}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                            row.status === 'Published'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : row.status === 'Awaiting publication'
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {row.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {attempt && !attempt.published ? (
+                          <Button
+                            size="sm"
+                            loading={isPublishing}
+                            onClick={() => void handlePublishResult(attempt.id)}
+                          >
+                            Publish result
+                          </Button>
+                        ) : attempt?.published ? (
+                          <span className="font-semibold text-emerald-700">
+                            Published
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">No action</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {paginatedQuizRows.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                      No quiz records match these filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+            <p className="text-[11px] text-slate-500">
+              Showing {filteredQuizRows.length === 0 ? 0 : (quizPage - 1) * PAGE_SIZE + 1}
+              {' '}to{' '}
+              {Math.min(quizPage * PAGE_SIZE, filteredQuizRows.length)}
+              {' '}of {filteredQuizRows.length} records
+            </p>
+
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={quizPage <= 1}
+                onClick={() => setQuizPage((page) => Math.max(1, page - 1))}
+              >
+                Previous
+              </Button>
+
+              <span className="text-[11px] font-bold text-slate-600">
+                Page {quizPage} / {quizPageCount}
+              </span>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={quizPage >= quizPageCount}
+                onClick={() =>
+                  setQuizPage((page) => Math.min(quizPageCount, page + 1))
+                }
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-slate-100 p-4">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-400">
+              Quiz management
+            </h4>
+
+            {quizzes.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"
+              >
+                <div>
+                  <p className="text-xs font-bold text-slate-800">
+                    {item.title}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {item.className} · {item.questions.length} questions · Due {item.dueDate}
+                  </p>
+                </div>
+
+                <Button
+                  size="sm"
+                  variant="danger"
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={() => {
+                    if (window.confirm(`Delete quiz "${item.title}"?`)) {
+                      void deleteQuiz(item.id);
+                    }
+                  }}
+                >
+                  Delete
+                </Button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

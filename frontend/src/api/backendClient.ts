@@ -345,12 +345,12 @@ export const backendClient = {
       batches: data.batches ?? 0,
       staff: data.staff
         ? {
-            total: data.staff.total ?? staffTotal,
-            admin: data.staff.admin ?? 0,
-            principal: data.staff.principal ?? 0,
-            accountant: data.staff.accountant ?? 0,
-            teacher: data.staff.teacher ?? 0,
-          }
+          total: data.staff.total ?? staffTotal,
+          admin: data.staff.admin ?? 0,
+          principal: data.staff.principal ?? 0,
+          accountant: data.staff.accountant ?? 0,
+          teacher: data.staff.teacher ?? 0,
+        }
         : undefined,
       totalStaff: staffTotal,
     } as DashboardSummary;
@@ -440,12 +440,17 @@ export const backendClient = {
     return createResource('parents', payload, mapBackendParent);
   },
 
+
   getClasses(): Promise<ClassItem[]> {
     return listResource('classes', mapBackendClass);
   },
 
-  async createClass(payload: BackendRow): Promise<ClassItem> {
+  createClass(payload: BackendRow): Promise<ClassItem> {
     return createResource('classes', payload, mapBackendClass);
+  },
+
+  updateClass(id: string, payload: BackendRow): Promise<ClassItem> {
+    return updateResource('classes', id, payload, mapBackendClass);
   },
 
   getExpenses(): Promise<ExpenseItem[]> {
@@ -482,6 +487,10 @@ export const backendClient = {
 
   createSubject(payload: BackendRow): Promise<SubjectItem> {
     return createResource('subjects', payload, mapBackendSubject);
+  },
+
+  updateSubject(id: string, payload: BackendRow): Promise<SubjectItem> {
+    return updateResource('subjects', id, payload, mapBackendSubject);
   },
 
   deleteSubject(id: string): Promise<void> {
@@ -624,6 +633,46 @@ export const backendClient = {
       method: 'POST',
       body: JSON.stringify({ email }),
     });
+  },
+
+  async createManagedStaff(payload: BackendRow): Promise<{
+    staff: UserAccount;
+    temporaryPassword?: string;
+  }> {
+    const data = await request<{
+      staff: BackendRow;
+      temporaryPassword?: string;
+    }>('/staff_users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    return {
+      staff: mapBackendStaffUser(data.staff),
+      temporaryPassword: data.temporaryPassword,
+    };
+  },
+
+  async updateManagedStaff(
+    id: string,
+    payload: BackendRow
+  ): Promise<UserAccount> {
+    const data = await request<BackendRow>(
+      `/staff_users/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+
+    return mapBackendStaffUser(data);
+  },
+
+  async deleteManagedStaff(id: string): Promise<void> {
+    await request(
+      `/staff_users/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
   },
 
   getAuditLogs(): Promise<AuditLogEntry[]> {
@@ -1055,15 +1104,28 @@ export const backendClient = {
     });
   },
 
+
   async publishPerformanceQuizAttempt(id: string, feedback: string) {
-    return request<{ success: boolean; data: any }>(
+    return request<{
+      success: boolean;
+      data: {
+        id: string;
+        quiz_id: string;
+        student_id: string;
+        published: boolean;
+        feedback: string | null;
+        graded_at: string | null;
+        graded_by: string | null;
+      };
+    }>(
       `/performance/quiz-attempts/${encodeURIComponent(id)}/publish`,
       {
         method: 'POST',
         body: JSON.stringify({ feedback }),
-      },
+      }
     );
   },
+
 
   async getStudentPerformance() {
     return request<{ success: boolean; data: any }>('/performance/student');

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Student } from "../../types";
 import { backendClient } from "../../api/backendClient";
+import { useApp } from "../../context/AppContext";
 import { Button, Modal, Select } from "../ui";
 
 type Props = {
@@ -18,6 +19,7 @@ export function EditStudentModal({
     onSave,
     onPhotoUploaded
 }: Props) {
+    const { subjects } = useApp();
     const [form, setForm] = useState<Partial<Student>>({});
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -185,6 +187,107 @@ export function EditStudentModal({
                         onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
                     />
                 </label>
+
+                {/* Reference Details */}
+                <div className="sm:col-span-2 border-t border-slate-100 pt-4 space-y-3">
+                    <h3 className="text-sm font-bold text-slate-800">
+                        Reference Details
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="block space-y-1">
+                            <span className="cms-label">Referral Source</span>
+                            <Select
+                                value={String(form.referralSource || "Walk-in")}
+                                onChange={(v) => setForm((p) => ({
+                                    ...p,
+                                    referralSource: v
+                                }))}
+                                options={[
+                                    "Walk-in",
+                                    "Website",
+                                    "Advertisement",
+                                    "Social Media",
+                                    "Existing Parent",
+                                    "Staff Reference",
+                                    "Other"
+                                ].map((v) => ({ value: v, label: v }))}
+                            />
+                        </label>
+
+                        {textField("Referred By", "referenceName")}
+                        {textField("Reference Phone", "referencePhone")}
+                        {textField("Reference Relation", "referenceRelation")}
+                    </div>
+
+                    <label className="block space-y-1">
+                        <span className="cms-label">Existing Sibling Enrolled?</span>
+                        <Select
+                            value={form.hasSiblingEnrolled ? "yes" : "no"}
+                            onChange={(v) => setForm((p) => ({
+                                ...p,
+                                hasSiblingEnrolled: v === "yes",
+                                siblingStudentId: v === "no" ? "" : p.siblingStudentId
+                            }))}
+                            options={[
+                                { value: "no", label: "No" },
+                                { value: "yes", label: "Yes" }
+                            ]}
+                        />
+                    </label>
+
+                    {form.hasSiblingEnrolled && (
+                        <label className="block space-y-1">
+                            <span className="cms-label">Existing Sibling Student ID</span>
+                            <input
+                                className={field}
+                                value={String(form.siblingStudentId || "")}
+                                onChange={(e) => setForm((p) => ({
+                                    ...p,
+                                    siblingStudentId: e.target.value
+                                }))}
+                                placeholder="Existing student ID"
+                            />
+                        </label>
+                    )}
+                </div>
+
+                {/* Subject Enrolment */}
+                <div className="sm:col-span-2 border-t border-slate-100 pt-4 space-y-3">
+                    <h3 className="text-sm font-bold text-slate-800">
+                        Subject Enrolment
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {subjects.map((subject) => (
+                            <label
+                                key={subject.id}
+                                className="flex items-center gap-2 rounded-xl border border-slate-200 p-3"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={(form.subjectIds || []).includes(subject.id)}
+                                    onChange={(e) => {
+                                        setForm((p) => {
+                                            const ids = p.subjectIds || [];
+
+                                            return {
+                                                ...p,
+                                                subjectIds: e.target.checked
+                                                    ? [...ids, subject.id]
+                                                    : ids.filter((id) => id !== subject.id)
+                                            };
+                                        });
+                                    }}
+                                />
+                                <span className="text-xs font-semibold">
+                                    {subject.name}
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
                 <div className="sm:col-span-2">
                     <label className="cms-label">
                         Student Profile Picture

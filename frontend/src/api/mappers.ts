@@ -69,7 +69,7 @@ export function mapBackendStudent(row: BackendRow): Student {
 
   return {
     id: readString(row, 'id') || readString(row, 'student_id'),
-    admissionNo: readString(row, 'student_id', 'id'),
+    admissionNo: readString(row, 'student_id', 'admissionNo'),
     name: readString(row, 'name'),
     batchId: readString(row, 'batch_id', 'batchId') || undefined,
     batchName: readString(row, 'batch_name', 'batchName') || undefined,
@@ -80,7 +80,7 @@ export function mapBackendStudent(row: BackendRow): Student {
     rollNo: readString(row, 'roll_no', 'rollNo'),
     parentName: readString(row, 'parent_name', 'parentName'),
     parentPhone: readString(row, 'parent_phone', 'parentPhone'),
-    parentEmail: readString(row, 'parent_email', 'parentEmail', 'email'),
+    parentEmail: readString(row, 'parent_email', 'parentEmail'),
     address: readString(row, 'address'),
     avatar: readString(row, 'profile_photo_url', 'avatar'),
     status: statusRaw === 'inactive' ? 'Inactive' : statusRaw === 'suspended' ? 'Suspended' : 'Active',
@@ -92,10 +92,32 @@ export function mapBackendStudent(row: BackendRow): Student {
     paidFee: readNumber(row, 'paidFee', 'paid_fee'),
     attendanceRate: readNumber(row, 'attendanceRate', 'attendance_rate'),
     loginEmail: readString(row, 'login_email', 'email'),
+
+    referralSource: readString(row, 'referral_source', 'referralSource'),
+    referenceName: readString(row, 'reference_name', 'referenceName'),
+    referencePhone: readString(row, 'reference_phone', 'referencePhone'),
+    referenceRelation: readString(row, 'reference_relation', 'referenceRelation'),
+
+    hasSiblingEnrolled:
+      row.has_sibling_enrolled === true ||
+      row.hasSiblingEnrolled === true,
+
+    siblingStudentId: readString(row, 'sibling_student_id', 'siblingStudentId'),
+
+    subjectIds: Array.isArray(row.subject_ids)
+      ? row.subject_ids.filter((x): x is string => typeof x === 'string')
+      : [],
+
+    subjectNames: Array.isArray(row.subject_names)
+      ? row.subject_names.filter((x): x is string => typeof x === 'string')
+      : [],
   };
 }
 
-export function toBackendStudentPayload(student: Partial<Student> & { name?: string }): BackendRow {
+
+export function toBackendStudentPayload(
+  student: Partial<Student> & { name?: string }
+): BackendRow {
   return {
     admissionNo: student.admissionNo,
     name: student.name,
@@ -119,17 +141,28 @@ export function toBackendStudentPayload(student: Partial<Student> & { name?: str
     paidFee: student.paidFee,
     feeStatus: student.feeStatus,
     attendanceRate: student.attendanceRate,
+
+    referralSource: student.referralSource,
+    referenceName: student.referenceName,
+    referencePhone: student.referencePhone,
+    referenceRelation: student.referenceRelation,
+    hasSiblingEnrolled: student.hasSiblingEnrolled,
+    siblingStudentId: student.siblingStudentId,
+    subjectIds: student.subjectIds,
+    subjectNames: student.subjectNames,
   };
 }
 
 
 export function mapBackendClass(row: BackendRow): ClassItem {
-  const sections = readStringArray(row, 'sections');
+  const section = readString(row, 'section') || 'A';
+
   return {
     id: readString(row, 'id'),
     name: readString(row, 'name'),
-    grade: readString(row, 'grade'),
-    sections: sections.length > 0 ? sections : ['A'],
+    grade: readString(row, 'grade') || readString(row, 'name'),
+    section,
+    sections: [section],
     totalStudents: readNumber(row, 'total_students', 'totalStudents'),
     capacity: readNumber(row, 'capacity') || 40,
     classTeacher: readString(row, 'class_teacher', 'classTeacher'),
@@ -179,10 +212,20 @@ export function mapBackendSubject(row: BackendRow): SubjectItem {
     id: readString(row, 'id'),
     code: readString(row, 'code'),
     name: readString(row, 'name'),
-    dept: readString(row, 'dept') || 'General',
-    classes: readString(row, 'classes') || readString(row, 'class_id'),
-    periodsPerWeek: readNumber(row, 'periods_per_week', 'periodsPerWeek') || 5,
-    leadTeacher: readString(row, 'lead_teacher', 'leadTeacher'),
+    dept: readString(row, 'dept') ||
+          readString(row, 'description') || 'General',
+    classes: readString(row, 'classes'),
+    periodsPerWeek: readNumber(
+      row,
+      'periods_per_week',
+      'periodsPerWeek'
+    ) || 5,
+    leadTeacher: readString(
+      row,
+      'lead_teacher',
+      'leadTeacher'
+    ),
+    status: 'active'
   };
 }
 
@@ -427,7 +470,7 @@ export function mapBackendStaffUser(row: BackendRow): UserAccount {
   ];
 
   const role = validRoles.includes(roleValue as UserRole)
-    ? roleValue as UserRole
+    ? (roleValue as UserRole)
     : "teacher";
 
   const statusValue = String(row.status || "Active");
@@ -466,10 +509,18 @@ export function mapBackendStaffUser(row: BackendRow): UserAccount {
         : new Date().toISOString(),
     permissions: Array.isArray(row.permissions)
       ? row.permissions.filter(
-        (permission): permission is string =>
-          typeof permission === "string"
-      )
-      : []
+          (permission): permission is string =>
+            typeof permission === "string"
+        )
+      : [],
+    teachingSubjectIds: Array.isArray(row.teaching_subject_ids)
+      ? row.teaching_subject_ids.map(String)
+      : [],
+    isClassTeacher: Boolean(row.is_class_teacher),
+    classTeacherClassId:
+      typeof row.class_teacher_class_id === "string"
+        ? row.class_teacher_class_id
+        : undefined,
   };
 }
 

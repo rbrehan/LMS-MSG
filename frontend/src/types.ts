@@ -36,6 +36,20 @@ export interface Student {
   paidFee: number;
   attendanceRate: number;
   loginEmail?: string;
+
+  // Admission reference details
+  referralSource?: string;
+  referenceName?: string;
+  referencePhone?: string;
+  referenceRelation?: string;
+
+  // Sibling details
+  hasSiblingEnrolled?: boolean;
+  siblingStudentId?: string;
+
+  // Subject enrolment
+  subjectIds?: string[];
+  subjectNames?: string[];
 }
 
 export interface Parent {
@@ -60,6 +74,7 @@ export interface ClassItem {
   name: string;
   grade: string;
   sections: string[];
+  section?: string;
   totalStudents: number;
   capacity: number;
   classTeacher: string;
@@ -223,6 +238,9 @@ export interface UserAccount {
   assignedBranch?: string;
   studentId?: string;
   mustChangePassword?: boolean;
+  teachingSubjectIds?: string[];
+  isClassTeacher?: boolean;
+  classTeacherClassId?: string;
 }
 
 export interface AssignmentItem {
@@ -387,6 +405,7 @@ export interface SubjectItem {
   classes: string;
   periodsPerWeek: number;
   leadTeacher: string;
+  status?: 'active' | 'inactive';
 }
 
 export interface TeacherAssignment {
