@@ -91,6 +91,7 @@ export const ExpenseListPage: React.FC = () => {
 
   const exportCSV = () => {
     const headers = [
+      'Sr. No.',
       'Receipt Number',
       'Title',
       'Category',
@@ -101,7 +102,8 @@ export const ExpenseListPage: React.FC = () => {
       'Status',
     ];
 
-    const rows = filtered.map(e => [
+    const rows = filtered.map((e, index) => [
+      index + 1,
       e.receiptNo,
       e.title,
       e.category,
@@ -134,14 +136,15 @@ export const ExpenseListPage: React.FC = () => {
   };
 
   return (
-    <div className="cms-page space-y-6">
+    <div className="cms-page min-w-0 space-y-4 sm:space-y-6">
       <PageHeader
         title="Operational Expenses"
         description="Manage institutional expenditure, vendor invoices and payments."
         actions={
           <Button
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => setAddOpen(true)}
+            className="w-full sm:w-auto"
           >
             Record New Expense
           </Button>
@@ -157,50 +160,52 @@ export const ExpenseListPage: React.FC = () => {
         }}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         {[
           { label: 'Total Expenses', value: totalSpent, color: 'text-slate-900 dark:text-white' },
-          { label: 'Paid Expenses', value: paidTotal, color: 'text-emerald-600' },
-          { label: 'Pending Expenses', value: pendingTotal, color: 'text-amber-600' },
+          { label: 'Paid Expenses', value: paidTotal, color: 'text-emerald-600 dark:text-emerald-400' },
+          { label: 'Pending Expenses', value: pendingTotal, color: 'text-amber-600 dark:text-amber-400' },
         ].map(card => (
-          <div key={card.label} className="cms-panel p-4">
-            <p className="text-xs text-slate-500 font-semibold">{card.label}</p>
-            <p className={`text-xl font-extrabold mt-2 ${card.color}`}>
+          <div key={card.label} className="cms-panel min-w-0 p-4 sm:p-5">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{card.label}</p>
+            <p className={`mt-2 truncate text-xl font-extrabold ${card.color}`}>
               ₹{card.value.toLocaleString('en-IN')}
             </p>
           </div>
         ))}
 
-        <div className="cms-panel p-4">
-          <p className="text-xs text-slate-500 font-semibold">Highest Expense Category</p>
-          <p className="text-xl font-extrabold text-blue-600 mt-2 truncate">
+        <div className="cms-panel min-w-0 p-4 sm:p-5">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Highest Expense Category</p>
+          <p className="mt-2 truncate text-xl font-extrabold text-blue-600 dark:text-blue-400">
             {highestCategory}
           </p>
         </div>
       </div>
 
-      <div className="cms-panel p-4 space-y-4">
-        <div className="flex flex-col lg:flex-row gap-3 justify-between">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+      <div className="cms-panel min-w-0 space-y-4 p-3.5 sm:p-4">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search title, vendor or receipt number..."
-              className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-sm"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Select
               value={categoryFilter}
               onChange={setCategoryFilter}
+              className="w-full sm:w-44"
               options={categories.map(c => ({ value: c, label: c }))}
             />
 
             <Select
               value={statusFilter}
               onChange={setStatusFilter}
+              className="w-full sm:w-36"
               options={[
                 { value: 'All', label: 'All Status' },
                 { value: 'Paid', label: 'Paid' },
@@ -210,8 +215,9 @@ export const ExpenseListPage: React.FC = () => {
 
             <Button
               variant="secondary"
-              leftIcon={<Download className="w-4 h-4" />}
+              leftIcon={<Download className="h-4 w-4" />}
               onClick={exportCSV}
+              className="w-full sm:w-auto"
             >
               Export CSV
             </Button>
@@ -219,62 +225,78 @@ export const ExpenseListPage: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px] text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-500 uppercase tracking-wider">
+          <table className="w-full min-w-[1000px] text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
               <tr>
-                <th className="px-4 py-3">Receipt No.</th>
-                <th className="px-3 py-3">Expense</th>
-                <th className="px-3 py-3">Category</th>
-                <th className="px-3 py-3">Vendor</th>
-                <th className="px-3 py-3">Date</th>
-                <th className="px-3 py-3">Mode</th>
-                <th className="px-3 py-3">Amount</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="whitespace-nowrap px-4 py-3">Sr. No.</th>
+                <th className="whitespace-nowrap px-3 py-3">Receipt No.</th>
+                <th className="whitespace-nowrap px-3 py-3">Expense</th>
+                <th className="whitespace-nowrap px-3 py-3">Category</th>
+                <th className="whitespace-nowrap px-3 py-3">Vendor</th>
+                <th className="whitespace-nowrap px-3 py-3">Date</th>
+                <th className="whitespace-nowrap px-3 py-3">Mode</th>
+                <th className="whitespace-nowrap px-3 py-3">Amount</th>
+                <th className="whitespace-nowrap px-3 py-3">Status</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.map(e => (
+              {filtered.map((e, index) => (
                 <tr key={e.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-4 py-3 font-semibold text-blue-600">
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-500 dark:text-slate-400">
+                    {index + 1}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 font-semibold text-blue-600 dark:text-blue-400">
                     {e.receiptNo}
                   </td>
-                  <td className="px-3 py-3 font-bold text-slate-800 dark:text-white">
+                  <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800 dark:text-white">
                     {e.title}
                   </td>
-                  <td className="px-3 py-3">{e.category}</td>
-                  <td className="px-3 py-3">{e.vendor || e.paidTo || 'Direct'}</td>
-                  <td className="px-3 py-3">{e.date}</td>
-                  <td className="px-3 py-3">{e.paymentMode}</td>
-                  <td className="px-3 py-3 font-bold">
+                  <td className="whitespace-nowrap px-3 py-3 text-slate-700 dark:text-slate-300">
+                    {e.category}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-slate-700 dark:text-slate-300">
+                    {e.vendor || e.paidTo || 'Direct'}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-slate-600 dark:text-slate-400">
+                    {e.date}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-slate-600 dark:text-slate-400">
+                    {e.paymentMode}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-900 dark:text-white">
                     ₹{Number(e.amount).toLocaleString('en-IN')}
                   </td>
-                  <td className="px-3 py-3">
-                    <span className={`px-2.5 py-1 rounded-full font-bold ${
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 font-bold ${
                       e.status === 'Paid'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-700'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                        : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
                     }`}>
                       {e.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     <button
+                      type="button"
                       title="Edit expense"
+                      aria-label={`Edit ${e.title}`}
                       onClick={() => setEditingExpense(e)}
-                      className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                      className="cursor-pointer rounded-lg p-2 text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="h-4 w-4" />
                     </button>
 
                     {isAdmin && (
                       <button
+                        type="button"
                         title="Delete expense"
+                        aria-label={`Delete ${e.title}`}
                         onClick={() => handleDelete(e)}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        className="cursor-pointer rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </td>
@@ -283,7 +305,7 @@ export const ExpenseListPage: React.FC = () => {
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={10} className="py-12 text-center text-slate-400">
                     No matching expense records found.
                   </td>
                 </tr>
@@ -292,9 +314,9 @@ export const ExpenseListPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex justify-between text-xs text-slate-500">
+        <div className="flex flex-col gap-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>Showing {filtered.length} of {expenses.length} records</span>
-          <span>
+          <span className="font-medium text-slate-700 dark:text-slate-300">
             Filtered total: ₹{filtered.reduce((sum, e) => sum + Number(e.amount || 0), 0).toLocaleString('en-IN')}
           </span>
         </div>
@@ -324,34 +346,38 @@ export const AddExpensePage: React.FC = () => {
     }
 
     setIsSubmitting(true);
-    const expensePayload = {
-      title: formData.title.trim(),
-      category: formData.category,
-      amount: Number(formData.amount),
-      vendor: formData.vendor.trim(),
-      paidTo: formData.vendor.trim() || 'Direct',
-      paymentMode: formData.paymentMode,
-      date: formData.date || new Date().toISOString().slice(0, 10),
-      status: formData.status,
-      receiptNo: `RCP-${Date.now()}`,
-    };
+    try {
+      const expensePayload = {
+        title: formData.title.trim(),
+        category: formData.category,
+        amount: Number(formData.amount),
+        vendor: formData.vendor.trim(),
+        paidTo: formData.vendor.trim() || 'Direct',
+        paymentMode: formData.paymentMode,
+        date: formData.date || new Date().toISOString().slice(0, 10),
+        status: formData.status,
+        receiptNo: `RCP-${Date.now()}`,
+      };
 
-    addExpense(expensePayload);
+      await addExpense(expensePayload);
 
-    showToast('Expense Recorded', `Disbursal of ₹${Number(formData.amount).toLocaleString()} saved successfully.`, 'success');
-    setCurrentRoute('expenses/expense-list');
+      showToast('Expense Recorded', `Disbursal of ₹${Number(formData.amount).toLocaleString('en-IN')} saved successfully.`, 'success');
+      setCurrentRoute('expenses/expense-list');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="cms-panel p-5 sm:p-6">
+    <div className="mx-auto w-full max-w-2xl min-w-0 space-y-4 sm:space-y-6">
+      <div className="cms-panel p-4 sm:p-6">
         <h2 className="text-lg font-bold text-slate-800 dark:text-white">Record Institutional Expense</h2>
         <p className="text-xs text-slate-500">Log voucher details, invoice amount, and supplier information</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="cms-panel p-5 sm:p-6 space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="cms-panel space-y-4 p-4 text-xs sm:p-6">
         <div>
-          <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+          <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Expense Title / Description *
           </label>
           <input
@@ -360,11 +386,11 @@ export const AddExpensePage: React.FC = () => {
             placeholder="e.g. Physics Laboratory Glassware Purchase"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             label="Expense Category"
             value={formData.category}
@@ -381,7 +407,7 @@ export const AddExpensePage: React.FC = () => {
           />
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Disbursed Amount (₹) *
             </label>
             <input
@@ -391,12 +417,12 @@ export const AddExpensePage: React.FC = () => {
               placeholder="e.g. 15000"
               value={formData.amount}
               onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white font-bold"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-bold text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Vendor / Payee
             </label>
             <input
@@ -404,7 +430,7 @@ export const AddExpensePage: React.FC = () => {
               placeholder="e.g. Apex Scientific Supplies"
               value={formData.vendor}
               onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
@@ -422,18 +448,18 @@ export const AddExpensePage: React.FC = () => {
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
           <button
             type="button"
             onClick={() => setCurrentRoute('expenses/expense-list')}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
+            className="w-full cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-md shadow-blue-500/20 cursor-pointer disabled:opacity-50"
+            className="w-full cursor-pointer rounded-xl bg-blue-600 px-6 py-2.5 font-bold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             Save Expense
           </button>
@@ -446,7 +472,6 @@ export const AddExpensePage: React.FC = () => {
 export const VendorPaymentsPage: React.FC = () => {
   const { expenses } = useApp();
 
-  // Extract vendors dynamically from live expenses
   const vendorMap: Record<string, { service: string; totalPaid: number; pendingDue: number }> = {};
 
   expenses.forEach(e => {
@@ -470,52 +495,62 @@ export const VendorPaymentsPage: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-6">
-      <div className="cms-panel p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-slate-800 dark:text-white">Vendor & Partner Invoices</h2>
+    <div className="min-w-0 space-y-4 sm:space-y-6">
+      <div className="cms-panel p-4 sm:p-6">
+        <h2 className="text-lg font-bold text-slate-800 dark:text-white">Vendor &amp; Partner Invoices</h2>
         <p className="text-xs text-slate-500">Corporate suppliers, service contracts, and payment settlement ledger</p>
       </div>
 
       <div className="cms-panel overflow-hidden">
         {vendorList.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 text-xs">
+          <div className="px-4 py-12 text-center text-xs text-slate-400">
             No vendor transactions logged. As new operational expenses are registered with vendor names, they will appear here.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">Vendor Partner</th>
-                <th className="py-3.5 px-3">Service Scope</th>
-                <th className="py-3.5 px-3">Total Paid</th>
-                <th className="py-3.5 px-3">Outstanding Due</th>
-                <th className="py-3.5 px-4 text-right">Settlement Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {vendorList.map(v => (
-                <tr key={v.name} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                  <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-white">{v.name}</td>
-                  <td className="py-3.5 px-3 text-slate-600 dark:text-slate-400">{v.service}</td>
-                  <td className="py-3.5 px-3 font-semibold text-slate-700 dark:text-slate-300">
-                    ₹{v.totalPaid.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3.5 px-3 font-bold text-slate-900 dark:text-white">
-                    {v.due > 0 ? `₹${v.due.toLocaleString('en-IN')}` : 'Nil'}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      v.status === 'Cleared'
-                        ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                        : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
-                    }`}>
-                      {v.status}
-                    </span>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60">
+                <tr>
+                  <th className="whitespace-nowrap px-4 py-3.5">Sr. No.</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Vendor Partner</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Service Scope</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Total Paid</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Outstanding Due</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 text-right">Settlement Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {vendorList.map((v, index) => (
+                  <tr key={v.name} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-500 dark:text-slate-400">
+                      {index + 1}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 font-bold text-slate-800 dark:text-white">
+                      {v.name}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-slate-600 dark:text-slate-400">
+                      {v.service}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 font-semibold text-slate-700 dark:text-slate-300">
+                      ₹{v.totalPaid.toLocaleString('en-IN')}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 font-bold text-slate-900 dark:text-white">
+                      {v.due > 0 ? `₹${v.due.toLocaleString('en-IN')}` : 'Nil'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        v.status === 'Cleared'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
+                      }`}>
+                        {v.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

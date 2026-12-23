@@ -9,7 +9,6 @@ import {
   Building2,
   Sliders,
   Download,
-  Upload,
   Trash2,
   RefreshCw,
   Zap,
@@ -24,10 +23,10 @@ import {
   CreditCard,
   School,
   Calendar,
-  ArrowLeft
+  ArrowLeft,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getLocalStorageSize, exportFullDatabase, clearAllLocalDatabase } from '../data/localStorageManager';
+import { getLocalStorageSize, exportFullDatabase } from '../data/localStorageManager';
 
 export const SuperAdminDashboard: React.FC = () => {
   const {
@@ -41,8 +40,6 @@ export const SuperAdminDashboard: React.FC = () => {
     pendingFees,
     expenses,
     auditLogs,
-    featureToggles,
-    setFeatureToggles,
     users,
     showToast,
     resetToDemoData,
@@ -61,14 +58,16 @@ export const SuperAdminDashboard: React.FC = () => {
       await updateMaintenanceMode(nextState);
       showToast(
         nextState ? 'Maintenance Mode Engaged' : 'System Live for All Users',
-        nextState ? 'Standard users and parents will see maintenance notice.' : 'All users can access standard portals normally.',
+        nextState
+          ? 'Standard users and parents will see maintenance notice.'
+          : 'All users can access standard portals normally.',
         nextState ? 'warning' : 'success'
       );
     } catch (err: unknown) {
       showToast(
         'Maintenance update failed',
         err instanceof Error ? err.message : 'Could not update account settings.',
-        'danger',
+        'danger'
       );
     }
   };
@@ -84,7 +83,11 @@ export const SuperAdminDashboard: React.FC = () => {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast('Database Backup Exported', 'Full JSON database file has been saved to your downloads.', 'success');
+    showToast(
+      'Database Backup Exported',
+      'Full JSON database file has been saved to your downloads.',
+      'success'
+    );
   };
 
   const handleCleanWipe = () => {
@@ -92,7 +95,6 @@ export const SuperAdminDashboard: React.FC = () => {
     setConfirmCleanModal(false);
   };
 
-  // Quick privilege cards
   const superAdminModules = [
     {
       title: 'Omni-Access Master Hub',
@@ -100,7 +102,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Layers,
       route: 'superadmin/master-access',
       color: 'from-amber-600 to-indigo-700',
-      badge: 'ALL-ACCESS ROOT'
+      badge: 'ALL-ACCESS ROOT',
     },
     {
       title: 'User & Role Control',
@@ -108,7 +110,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Users,
       route: 'superadmin/users-roles',
       color: 'from-blue-600 to-indigo-600',
-      badge: `${users.length} Accounts`
+      badge: `${users.length} Accounts`,
     },
     {
       title: 'Institution Master Setup',
@@ -116,7 +118,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Building2,
       route: 'superadmin/institution-setup',
       color: 'from-emerald-600 to-teal-700',
-      badge: `${institutionConfig.branches.length} Campuses`
+      badge: `${institutionConfig.branches.length} Campuses`,
     },
     {
       title: 'Global Permission Matrix',
@@ -124,7 +126,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Sliders,
       route: 'superadmin/permissions',
       color: 'from-purple-600 to-violet-800',
-      badge: 'RBAC Active'
+      badge: 'RBAC Active',
     },
     {
       title: 'Local Database & Backups',
@@ -132,7 +134,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Database,
       route: 'superadmin/database-manager',
       color: 'from-amber-500 to-orange-600',
-      badge: `${storageInfo.sizeKb} KB Stored`
+      badge: `${storageInfo.sizeKb} KB Stored`,
     },
     {
       title: 'Security & Audit Logs',
@@ -140,7 +142,7 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: ShieldCheck,
       route: 'superadmin/audit-logs',
       color: 'from-slate-700 to-slate-900',
-      badge: `${auditLogs.length} Events`
+      badge: `${auditLogs.length} Events`,
     },
     {
       title: 'System Health & Diagnostics',
@@ -148,63 +150,67 @@ export const SuperAdminDashboard: React.FC = () => {
       icon: Activity,
       route: 'superadmin/system-health',
       color: 'from-sky-600 to-cyan-700',
-      badge: 'Optimal (100%)'
-    }
+      badge: 'Optimal (100%)',
+    },
   ];
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="min-w-0 space-y-4 pb-8 sm:space-y-6 sm:pb-12">
       {/* Super Admin Golden Header Banner */}
-      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-slate-950/20 border border-indigo-900/60 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-80 h-80 bg-blue-500/15 rounded-full blur-2xl pointer-events-none" />
+      <div className="relative min-w-0 overflow-hidden rounded-3xl border border-indigo-900/60 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 p-5 text-white shadow-xl shadow-slate-950/20 sm:p-8">
+        <div className="pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-amber-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-10 -left-10 h-80 w-80 rounded-full bg-blue-500/15 blur-2xl" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-wide">
-              <ShieldCheck className="w-4 h-4 text-amber-400" />
-              <span>SUPER ADMIN ROOT ACCESS • UNRESTRICTED GOVERNANCE</span>
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-2.5">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/20 px-3.5 py-1 text-[11px] font-bold tracking-wide text-amber-300 sm:text-xs">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
+              <span className="truncate">SUPER ADMIN ROOT ACCESS • UNRESTRICTED GOVERNANCE</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+            <h1 className="flex items-center gap-3 break-words text-xl font-extrabold tracking-tight text-white sm:text-3xl">
               <span>Super Administrator Command Center</span>
             </h1>
-            <p className="text-sm text-slate-300 max-w-2xl font-normal leading-relaxed">
+            <p className="max-w-2xl text-xs font-normal leading-relaxed text-slate-300 sm:text-sm">
               Full unhindered control over institution configuration, local storage persistence, role permissions, live user accounts, and direct module overrides.
             </p>
           </div>
 
           {/* Quick Root Operations */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:w-auto lg:shrink-0 lg:justify-end">
             <button
+              type="button"
               onClick={() => setCurrentRoute('dashboard')}
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg transition-all hover:scale-105 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 shadow-lg transition-all hover:bg-slate-700 hover:text-white sm:w-auto"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-400" />
+              <ArrowLeft className="h-4 w-4 shrink-0 text-slate-400" />
               <span>Exit to School Portal</span>
             </button>
 
             <button
+              type="button"
               onClick={handleDownloadBackup}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all hover:scale-105 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 transition-all hover:bg-indigo-700 sm:w-auto"
             >
-              <Download className="w-4 h-4" />
+              <Download className="h-4 w-4 shrink-0" />
               <span>Export JSON Backup</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setCurrentRoute('superadmin/database-manager')}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all hover:scale-105 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700 sm:w-auto"
             >
-              <Database className="w-4 h-4" />
+              <Database className="h-4 w-4 shrink-0" />
               <span>Database Manager</span>
             </button>
 
             {import.meta.env.DEV && (
               <button
+                type="button"
                 onClick={() => setConfirmCleanModal(true)}
-                className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-rose-600/30 transition-all hover:scale-105 cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600/90 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-600/30 transition-all hover:bg-rose-600 sm:w-auto"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="h-4 w-4 shrink-0" />
                 <span>Clean Local Wipe</span>
               </button>
             )}
@@ -212,25 +218,33 @@ export const SuperAdminDashboard: React.FC = () => {
         </div>
 
         {/* Live System Status Subbar */}
-        <div className="mt-6 pt-5 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <div>
-              <span className="text-slate-400 block text-[11px]">Database State</span>
-              <span className="font-bold text-slate-100">Local Storage Active</span>
+        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+            <div className="min-w-0">
+              <span className="block text-[11px] text-slate-400">Database State</span>
+              <span className="block truncate font-bold text-slate-100">Local Storage Active</span>
             </div>
           </div>
-          <div>
-            <span className="text-slate-400 block text-[11px]">Storage Footprint</span>
-            <span className="font-bold text-amber-300">{storageInfo.sizeKb} KB ({storageInfo.itemsCount} Keys)</span>
+          <div className="min-w-0">
+            <span className="block text-[11px] text-slate-400">Storage Footprint</span>
+            <span className="block truncate font-bold text-amber-300">
+              {storageInfo.sizeKb} KB ({storageInfo.itemsCount} Keys)
+            </span>
           </div>
-          <div>
-            <span className="text-slate-400 block text-[11px]">Active Institution</span>
-            <span className="font-bold text-slate-100 truncate">{institutionConfig.schoolName}</span>
+          <div className="min-w-0">
+            <span className="block text-[11px] text-slate-400">Active Institution</span>
+            <span className="block truncate font-bold text-slate-100">
+              {institutionConfig.schoolName}
+            </span>
           </div>
-          <div>
-            <span className="text-slate-400 block text-[11px]">Maintenance Mode</span>
-            <span className={`font-bold ${maintenanceMode ? 'text-amber-400' : 'text-emerald-400'}`}>
+          <div className="min-w-0">
+            <span className="block text-[11px] text-slate-400">Maintenance Mode</span>
+            <span
+              className={`block truncate font-bold ${
+                maintenanceMode ? 'text-amber-400' : 'text-emerald-400'
+              }`}
+            >
               {maintenanceMode ? 'Locked (Maintenance)' : 'Online & Open'}
             </span>
           </div>
@@ -238,53 +252,62 @@ export const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* Role Impersonation / Test Role Simulator */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-          <div>
+      <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-amber-600" />
-              <h2 className="text-base font-bold text-slate-900">Live Role Switching & Impersonation Simulator</h2>
+              <KeyRound className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Live Role Switching & Impersonation Simulator
+              </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Instantly simulate what other campus roles experience while retaining instant Super Admin switch-back privileges.
             </p>
           </div>
-          <span className="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 self-start sm:self-auto">
-            Current Active Role: <span className="uppercase">{activeUserRole}</span>
+          <span className="inline-flex w-fit shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+            Current Active Role: <span className="ml-1 uppercase">{activeUserRole}</span>
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
           {(
             [
-              { role: 'superadmin', label: 'Super Admin', desc: 'Root Master', color: 'border-amber-500 bg-amber-50/50 text-amber-900' },
-              { role: 'principal', label: 'Principal', desc: 'Academic Admin', color: 'border-blue-400 bg-blue-50/50 text-blue-900' },
-              { role: 'accountant', label: 'Accountant', desc: 'Finance Officer', color: 'border-emerald-400 bg-emerald-50/50 text-emerald-900' },
-              { role: 'teacher', label: 'Teacher', desc: 'Faculty Staff', color: 'border-purple-400 bg-purple-50/50 text-purple-900' },
-              { role: 'admin', label: 'School Admin', desc: 'Operations', color: 'border-indigo-400 bg-indigo-50/50 text-indigo-900' },
-              { role: 'parent', label: 'Parent', desc: 'Guardian App', color: 'border-pink-400 bg-pink-50/50 text-pink-900' },
-              { role: 'student', label: 'Student', desc: 'Learner Portal', color: 'border-cyan-400 bg-cyan-50/50 text-cyan-900' }
+              { role: 'superadmin', label: 'Super Admin', desc: 'Root Master', color: 'border-amber-500 bg-amber-50/50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
+              { role: 'principal', label: 'Principal', desc: 'Academic Admin', color: 'border-blue-400 bg-blue-50/50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200' },
+              { role: 'accountant', label: 'Accountant', desc: 'Finance Officer', color: 'border-emerald-400 bg-emerald-50/50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' },
+              { role: 'teacher', label: 'Teacher', desc: 'Faculty Staff', color: 'border-purple-400 bg-purple-50/50 text-purple-900 dark:bg-purple-950/40 dark:text-purple-200' },
+              { role: 'admin', label: 'School Admin', desc: 'Operations', color: 'border-indigo-400 bg-indigo-50/50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200' },
+              { role: 'parent', label: 'Parent', desc: 'Guardian App', color: 'border-pink-400 bg-pink-50/50 text-pink-900 dark:bg-pink-950/40 dark:text-pink-200' },
+              { role: 'student', label: 'Student', desc: 'Learner Portal', color: 'border-cyan-400 bg-cyan-50/50 text-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-200' },
             ] as const
           ).map(item => {
             const isSelected = activeUserRole === item.role;
             return (
               <button
                 key={item.role}
+                type="button"
                 onClick={() => {
                   setActiveUserRole(item.role);
-                  showToast(`Role Switched to ${item.label}`, `Now simulating ${item.desc} permissions.`, 'info');
+                  showToast(
+                    `Role Switched to ${item.label}`,
+                    `Now simulating ${item.desc} permissions.`,
+                    'info'
+                  );
                 }}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`min-w-0 cursor-pointer rounded-xl border p-3 text-left transition-all ${
                   isSelected
-                    ? `${item.color} ring-2 ring-blue-500 font-bold shadow-xs`
-                    : 'border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-slate-100/70 text-slate-700'
+                    ? `${item.color} font-bold shadow-xs ring-2 ring-blue-500`
+                    : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
-                <span className="block text-xs font-bold leading-tight">{item.label}</span>
-                <span className="text-[10px] text-slate-500 block mt-0.5">{item.desc}</span>
+                <span className="block truncate text-xs font-bold leading-tight">{item.label}</span>
+                <span className="mt-0.5 block truncate text-[10px] text-slate-500 dark:text-slate-400">
+                  {item.desc}
+                </span>
                 {isSelected && (
-                  <span className="inline-flex items-center gap-1 text-[9px] text-emerald-700 font-extrabold mt-1.5">
-                    <CheckCircle2 className="w-3 h-3" /> Active
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-3 w-3 shrink-0" /> Active
                   </span>
                 )}
               </button>
@@ -294,44 +317,50 @@ export const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* Super Admin Master Hub Grid */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
+      <div className="min-w-0">
+        <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Super Admin Governance Suite</h2>
-            <p className="text-xs text-slate-500">Dedicated management consoles exclusive to Super Administrators</p>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Super Admin Governance Suite
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Dedicated management consoles exclusive to Super Administrators
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
           {superAdminModules.map(mod => {
             const Icon = mod.icon;
             return (
               <div
                 key={mod.route}
                 onClick={() => setCurrentRoute(mod.route)}
-                className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-lg transition-all cursor-pointer group hover:-translate-y-0.5 flex flex-col justify-between"
+                className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${mod.color} text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform`}>
-                      <Icon className="w-5 h-5" />
+                <div className="min-w-0">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${mod.color} text-white shadow-md transition-transform group-hover:scale-110`}
+                    >
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                       {mod.badge}
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                  <h3 className="break-words text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
                     {mod.title}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  <p className="mt-1 break-words text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     {mod.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform">
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs font-bold text-blue-600 transition-transform group-hover:translate-x-1 dark:border-slate-800 dark:text-blue-400">
                   <span>Open Console</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </div>
               </div>
             );
@@ -340,18 +369,20 @@ export const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* Direct Global Module Access Matrix */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+      <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-indigo-600" />
-            <h2 className="text-base font-bold text-slate-900">Direct Module Access & Admin Override Hub</h2>
+            <Layers className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Direct Module Access & Admin Override Hub
+            </h2>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Super Administrator has direct unrestricted bypass access to every operational module in the institution.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {[
             { label: 'Student Admissions', route: 'students/student-list', icon: GraduationCap, count: `${students.length} Records` },
             { label: 'Parent Directory', route: 'parents/parent-list', icon: Users, count: `${parents.length} Guardians` },
@@ -361,20 +392,21 @@ export const SuperAdminDashboard: React.FC = () => {
             { label: 'Campus Expenses', route: 'expenses/expense-list', icon: Server, count: `${expenses.length} Logged` },
             { label: 'Timetable Matrix', route: 'classes/timetable', icon: Calendar, count: 'Master Slots' },
             { label: 'Staff Directory', route: 'classes/teacher-assignment', icon: UserCheck, count: 'Faculty' },
-            { label: 'General Settings', route: 'settings/general', icon: Sliders, count: 'Config' }
+            { label: 'General Settings', route: 'settings/general', icon: Sliders, count: 'Config' },
           ].map(item => {
             const Icon = item.icon;
             return (
               <button
                 key={item.route}
+                type="button"
                 onClick={() => setCurrentRoute(item.route)}
-                className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-indigo-50/40 hover:border-indigo-300 transition-all text-left group cursor-pointer"
+                className="group min-w-0 cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 text-left transition-all hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/30"
               >
-                <Icon className="w-5 h-5 text-slate-700 group-hover:text-indigo-600 transition-colors mb-2" />
-                <span className="block text-xs font-bold text-slate-800 group-hover:text-indigo-600 leading-tight">
+                <Icon className="mb-2 h-5 w-5 text-slate-700 transition-colors group-hover:text-indigo-600 dark:text-slate-300 dark:group-hover:text-indigo-400" />
+                <span className="block break-words text-xs font-bold leading-tight text-slate-800 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
                   {item.label}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium block mt-1">
+                <span className="mt-1 block truncate text-[10px] font-medium text-slate-400">
                   {item.count}
                 </span>
               </button>
@@ -384,38 +416,42 @@ export const SuperAdminDashboard: React.FC = () => {
       </div>
 
       {/* Emergency Control & System Maintenance Box */}
-      <div className="bg-slate-900 rounded-2xl p-5 sm:p-6 text-white border border-slate-800 shadow-md">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-4 text-white shadow-md sm:p-6">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
-              <Zap className="w-5 h-5 text-amber-400" />
-              <h3 className="text-base font-bold text-white">Emergency Maintenance & System Lock</h3>
+              <Zap className="h-5 w-5 shrink-0 text-amber-400" />
+              <h3 className="text-base font-bold text-white">
+                Emergency Maintenance & System Lock
+              </h3>
             </div>
-            <p className="text-xs text-slate-400 max-w-xl">
+            <p className="max-w-xl text-xs text-slate-400">
               Lock student/parent portal access during fiscal audits, database migrations, or fee structure re-configurations. Super Admins retain full access.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:w-auto lg:shrink-0">
             <button
+              type="button"
               onClick={handleToggleMaintenance}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:w-auto ${
                 maintenanceMode
-                  ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold'
-                  : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
+                  ? 'bg-amber-500 font-extrabold text-slate-950 hover:bg-amber-600'
+                  : 'border border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
               }`}
             >
-              {maintenanceMode ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+              {maintenanceMode ? <Lock className="h-4 w-4 shrink-0" /> : <Unlock className="h-4 w-4 shrink-0" />}
               <span>{maintenanceMode ? 'Maintenance Mode ACTIVE' : 'Enable Maintenance Lock'}</span>
             </button>
 
             {import.meta.env.DEV && (
               <button
+                type="button"
                 onClick={resetToDemoData}
-                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold flex items-center gap-2 border border-slate-700 transition-colors cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 hover:text-white sm:w-auto"
                 title="Populate Starter Data"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="h-4 w-4 shrink-0" />
                 <span>Load Starter Data</span>
               </button>
             )}
@@ -425,33 +461,37 @@ export const SuperAdminDashboard: React.FC = () => {
 
       {/* Confirmation Modal for Clean Wipe (dev only) */}
       {import.meta.env.DEV && confirmCleanModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-rose-100">
-            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-rose-100 bg-white p-5 shadow-2xl dark:border-rose-950 dark:bg-slate-900 sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+              <AlertTriangle className="h-6 w-6" />
             </div>
 
-            <div className="text-center space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">Clean Wipe Local Database?</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                This will remove all student records, fee receipts, parent accounts, and expenses from your browser's local storage and start with a fresh clean empty database.
+            <div className="space-y-2 text-center">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Clean Wipe Local Database?
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                This will remove all student records, fee receipts, parent accounts, and expenses from your browser&apos;s local storage and start with a fresh clean empty database.
               </p>
             </div>
 
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 font-medium">
-              Tip: You can re-populate sample starter records at any time using the "Load Starter Data" button.
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+              Tip: You can re-populate sample starter records at any time using the &quot;Load Starter Data&quot; button.
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:items-center sm:gap-3">
               <button
+                type="button"
                 onClick={() => setConfirmCleanModal(false)}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleCleanWipe}
-                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-lg shadow-rose-600/30 transition-colors cursor-pointer"
+                className="flex-1 cursor-pointer rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-600/30 transition-colors hover:bg-rose-700"
               >
                 Yes, Clean Wipe
               </button>

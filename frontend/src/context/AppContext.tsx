@@ -2860,8 +2860,6 @@ const publishQuizAttempt = async (id: string, feedback: string) => {
   }
 };
 
-
-
   const requestAttendance = (payload: { studentId: string; studentName: string; className: string; section: string; date: string; note: string }) => {
     const duplicate = attendanceRequests.find(
       (item) => item.studentId === payload.studentId && item.date === payload.date && item.status === 'Pending',

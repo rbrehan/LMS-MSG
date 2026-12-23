@@ -5,6 +5,7 @@ type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 interface BadgeProps {
   children: ReactNode;
   tone?: BadgeTone;
+  className?: string;
 }
 
 const toneClasses: Record<BadgeTone, string> = {
@@ -15,10 +16,12 @@ const toneClasses: Record<BadgeTone, string> = {
   info: 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400',
 };
 
-export function Badge({ children, tone = 'neutral' }: BadgeProps) {
+export function Badge({ children, tone = 'neutral', className = '' }: BadgeProps) {
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${toneClasses[tone]}`}>
-      {children}
+    <span
+      className={`inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight sm:px-2.5 sm:text-[11px] ${toneClasses[tone]} ${className}`}
+    >
+      <span className="truncate">{children}</span>
     </span>
   );
 }

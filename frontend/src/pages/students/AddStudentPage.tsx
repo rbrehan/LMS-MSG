@@ -51,301 +51,386 @@ export const AddStudentPage: React.FC = () => {
     setCurrentRoute('students/student-list');
   };
 
+  const inputClass =
+    'w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto w-full max-w-4xl min-w-0 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
+            aria-label="Back to student list"
             onClick={() => setCurrentRoute('students/student-list')}
-            className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" />
           </button>
-          <div>
-            <h2 className="text-lg font-bold text-slate-800">Student Admission Form</h2>
-            <p className="text-xs text-slate-500">Enter candidate credentials for new academic enrollment</p>
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold text-slate-800 dark:text-white sm:text-lg">
+              Student Admission Form
+            </h2>
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              Enter candidate credentials for new academic enrollment
+            </p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="min-w-0 space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+      >
         {/* Section 1: Academic & Basic Info */}
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />
             Academic & Identification Details
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Full Student Name *</label>
+          <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Full Student Name *
+              </label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Advait Nair"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Admission Number</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Admission Number
+              </label>
               <input
                 type="text"
                 readOnly
                 value={formData.admissionNo}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-600"
+                className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300"
               />
             </div>
 
-            <Select
-              label="Gender"
-              value={formData.gender}
-              onChange={(v) => setFormData({ ...formData, gender: v as 'Male' | 'Female' | 'Other' })}
-              className="w-full"
-              options={[
-                { value: 'Male', label: 'Male' },
-                { value: 'Female', label: 'Female' },
-                { value: 'Other', label: 'Other' },
-              ]}
-            />
+            <div className="min-w-0">
+              <Select
+                label="Gender"
+                value={formData.gender}
+                onChange={(v) =>
+                  setFormData({
+                    ...formData,
+                    gender: v as 'Male' | 'Female' | 'Other',
+                  })
+                }
+                className="w-full"
+                options={[
+                  { value: 'Male', label: 'Male' },
+                  { value: 'Female', label: 'Female' },
+                  { value: 'Other', label: 'Other' },
+                ]}
+              />
+            </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Date of Birth</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Date of Birth
+              </label>
               <input
                 type="date"
                 value={formData.dob}
                 onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                className={inputClass}
               />
             </div>
 
-            <Select
-              label="Class"
-              value={formData.className}
-              onChange={(v) => setFormData({ ...formData, className: v })}
-              className="w-full"
-              options={[
-                { value: 'Nursery', label: 'Nursery' },
-                { value: 'LKG', label: 'LKG' },
-                { value: 'UKG', label: 'UKG' },
-                { value: 'Class 1', label: 'Class 1' },
-                { value: 'Class 2', label: 'Class 2' },
-                { value: 'Class 3', label: 'Class 3' },
-                { value: 'Class 4', label: 'Class 4' },
-                { value: 'Class 5', label: 'Class 5' },
-                { value: 'Class 6', label: 'Class 6' },
-                { value: 'Class 7', label: 'Class 7' },
-                { value: 'Class 8', label: 'Class 8' },
-                { value: 'Class 9', label: 'Class 9' },
-                { value: 'Class 10', label: 'Class 10' },
-              ]}
-            />
+            <div className="min-w-0">
+              <Select
+                label="Class"
+                value={formData.className}
+                onChange={(v) => setFormData({ ...formData, className: v })}
+                className="w-full"
+                options={[
+                  { value: 'Nursery', label: 'Nursery' },
+                  { value: 'LKG', label: 'LKG' },
+                  { value: 'UKG', label: 'UKG' },
+                  { value: 'Class 1', label: 'Class 1' },
+                  { value: 'Class 2', label: 'Class 2' },
+                  { value: 'Class 3', label: 'Class 3' },
+                  { value: 'Class 4', label: 'Class 4' },
+                  { value: 'Class 5', label: 'Class 5' },
+                  { value: 'Class 6', label: 'Class 6' },
+                  { value: 'Class 7', label: 'Class 7' },
+                  { value: 'Class 8', label: 'Class 8' },
+                  { value: 'Class 9', label: 'Class 9' },
+                  { value: 'Class 10', label: 'Class 10' },
+                ]}
+              />
+            </div>
 
-            <Select
-              label="Section"
-              value={formData.section}
-              onChange={(v) => setFormData({ ...formData, section: v })}
-              className="w-full"
-              options={[
-                { value: 'A', label: 'Section A' },
-                { value: 'B', label: 'Section B' },
-                { value: 'C', label: 'Section C' },
-              ]}
-            />
+            <div className="min-w-0">
+              <Select
+                label="Section"
+                value={formData.section}
+                onChange={(v) => setFormData({ ...formData, section: v })}
+                className="w-full"
+                options={[
+                  { value: 'A', label: 'Section A' },
+                  { value: 'B', label: 'Section B' },
+                  { value: 'C', label: 'Section C' },
+                ]}
+              />
+            </div>
           </div>
         </div>
 
         {/* Section 2: Guardian Info */}
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
             Parent & Guardian Contact
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Parent / Guardian Name *</label>
+          <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Parent / Guardian Name *
+              </label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Manoj Nair"
                 value={formData.parentName}
-                onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, parentName: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Mobile Contact Phone *</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Mobile Contact Phone *
+              </label>
               <input
                 type="tel"
                 required
                 placeholder="+91 98765 00000"
                 value={formData.parentPhone}
-                onChange={(e) => setFormData({ ...formData, parentPhone: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, parentPhone: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Email Address</label>
+            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Email Address
+              </label>
               <input
                 type="email"
                 placeholder="guardian@example.com"
                 value={formData.parentEmail}
-                onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, parentEmail: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
 
-            <div className="sm:col-span-3">
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Residential Address</label>
+            <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Residential Address
+              </label>
               <textarea
                 rows={2}
                 placeholder="Complete street address, city, pin code..."
                 value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, address: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
           </div>
         </div>
 
         {/* Section 3: Fee & Medical */}
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
             Tuition Fee Structure & Medical Profile
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Annual Fee (₹)</label>
+          <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Annual Fee (₹)
+              </label>
               <input
                 type="number"
                 value={formData.totalFee}
-                onChange={(e) => setFormData({ ...formData, totalFee: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                onChange={(e) =>
+                  setFormData({ ...formData, totalFee: Number(e.target.value) })
+                }
+                className={`${inputClass} font-bold`}
               />
             </div>
 
-            <Select
-              label="Blood Group"
-              value={formData.bloodGroup}
-              onChange={(v) => setFormData({ ...formData, bloodGroup: v })}
-              className="w-full"
-              options={[
-                { value: 'A+', label: 'A+' },
-                { value: 'A-', label: 'A-' },
-                { value: 'B+', label: 'B+' },
-                { value: 'B-', label: 'B-' },
-                { value: 'O+', label: 'O+' },
-                { value: 'O-', label: 'O-' },
-                { value: 'AB+', label: 'AB+' },
-                { value: 'AB-', label: 'AB-' },
-              ]}
-            />
+            <div className="min-w-0">
+              <Select
+                label="Blood Group"
+                value={formData.bloodGroup}
+                onChange={(v) => setFormData({ ...formData, bloodGroup: v })}
+                className="w-full"
+                options={[
+                  { value: 'A+', label: 'A+' },
+                  { value: 'A-', label: 'A-' },
+                  { value: 'B+', label: 'B+' },
+                  { value: 'B-', label: 'B-' },
+                  { value: 'O+', label: 'O+' },
+                  { value: 'O-', label: 'O-' },
+                  { value: 'AB+', label: 'AB+' },
+                  { value: 'AB-', label: 'AB-' },
+                ]}
+              />
+            </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Emergency Contact</label>
+            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Emergency Contact
+              </label>
               <input
                 type="tel"
                 placeholder="+91 98765 11111"
                 value={formData.emergencyContact}
-                onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    emergencyContact: e.target.value,
+                  })
+                }
+                className={inputClass}
               />
             </div>
           </div>
         </div>
 
         {/* Section 4: Reference & Sibling Details */}
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-indigo-600" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-600" />
             Reference & Sibling Details
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 text-xs">
-            <Select
-              label="Referral Source"
-              value={formData.referralSource}
-              onChange={(v) => setFormData({ ...formData, referralSource: v })}
-              className="w-full"
-              options={[
-                'Walk-in',
-                'Website',
-                'Advertisement',
-                'Social Media',
-                'Existing Parent',
-                'Staff Reference',
-                'Other',
-              ].map((v) => ({ value: v, label: v }))}
-            />
+          <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+            <div className="min-w-0">
+              <Select
+                label="Referral Source"
+                value={formData.referralSource}
+                onChange={(v) =>
+                  setFormData({ ...formData, referralSource: v })
+                }
+                className="w-full"
+                options={[
+                  'Walk-in',
+                  'Website',
+                  'Advertisement',
+                  'Social Media',
+                  'Existing Parent',
+                  'Staff Reference',
+                  'Other',
+                ].map((v) => ({ value: v, label: v }))}
+              />
+            </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Referred By</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Referred By
+              </label>
               <input
                 type="text"
                 placeholder="Referrer name"
                 value={formData.referenceName}
-                onChange={(e) => setFormData({ ...formData, referenceName: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, referenceName: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Reference Phone</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Reference Phone
+              </label>
               <input
                 type="tel"
                 placeholder="+91 98765 22222"
                 value={formData.referencePhone}
-                onChange={(e) => setFormData({ ...formData, referencePhone: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({ ...formData, referencePhone: e.target.value })
+                }
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Reference Relation</label>
+            <div className="min-w-0">
+              <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Reference Relation
+              </label>
               <input
                 type="text"
                 placeholder="e.g. Friend, Alumni, Colleague"
                 value={formData.referenceRelation}
-                onChange={(e) => setFormData({ ...formData, referenceRelation: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    referenceRelation: e.target.value,
+                  })
+                }
+                className={inputClass}
               />
             </div>
 
-            <Select
-              label="Existing Sibling Enrolled?"
-              value={formData.hasSiblingEnrolled ? 'yes' : 'no'}
-              onChange={(v) =>
-                setFormData({
-                  ...formData,
-                  hasSiblingEnrolled: v === 'yes',
-                  siblingStudentId: v === 'no' ? '' : formData.siblingStudentId,
-                })
-              }
-              className="w-full"
-              options={[
-                { value: 'no', label: 'No' },
-                { value: 'yes', label: 'Yes' },
-              ]}
-            />
+            <div className="min-w-0">
+              <Select
+                label="Existing Sibling Enrolled?"
+                value={formData.hasSiblingEnrolled ? 'yes' : 'no'}
+                onChange={(v) =>
+                  setFormData({
+                    ...formData,
+                    hasSiblingEnrolled: v === 'yes',
+                    siblingStudentId: v === 'no' ? '' : formData.siblingStudentId,
+                  })
+                }
+                className="w-full"
+                options={[
+                  { value: 'no', label: 'No' },
+                  { value: 'yes', label: 'Yes' },
+                ]}
+              />
+            </div>
 
             {formData.hasSiblingEnrolled && (
-              <div>
-                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">Existing Sibling Student ID</label>
+              <div className="min-w-0">
+                <label className="mb-1 block font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Existing Sibling Student ID
+                </label>
                 <input
                   type="text"
                   placeholder="Existing student ID"
                   value={formData.siblingStudentId}
-                  onChange={(e) => setFormData({ ...formData, siblingStudentId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500"
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      siblingStudentId: e.target.value,
+                    })
+                  }
+                  className={inputClass}
                 />
               </div>
             )}
@@ -353,23 +438,23 @@ export const AddStudentPage: React.FC = () => {
         </div>
 
         {/* Section 5: Subject Enrolment */}
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-sky-600" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-sky-600" />
             Subject Enrolment
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 text-xs">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((subject) => {
               const checked = (formData.subjectIds || []).includes(subject.id);
 
               return (
                 <label
                   key={subject.id}
-                  className={`flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                  className={`flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border p-3 transition-colors ${
                     checked
-                      ? 'border-blue-300 bg-blue-50/60 text-blue-900'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      ? 'border-blue-300 bg-blue-50/60 text-blue-900 dark:border-blue-700 dark:bg-blue-950/50 dark:text-blue-200'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800'
                   }`}
                 >
                   <input
@@ -390,9 +475,11 @@ export const AddStudentPage: React.FC = () => {
                         subjectNames: nextNames,
                       }));
                     }}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="font-semibold">{subject.name}</span>
+                  <span className="break-words font-semibold">
+                    {subject.name}
+                  </span>
                 </label>
               );
             })}
@@ -400,19 +487,19 @@ export const AddStudentPage: React.FC = () => {
         </div>
 
         {/* Buttons */}
-        <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={() => setCurrentRoute('students/student-list')}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold"
+            className="w-full cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-blue-500/20 cursor-pointer"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 sm:w-auto"
           >
-            <Check className="w-4 h-4" />
+            <Check className="h-4 w-4 shrink-0" />
             <span>Complete Admission</span>
           </button>
         </div>

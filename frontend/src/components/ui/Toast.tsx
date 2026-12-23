@@ -9,30 +9,38 @@ interface ToastProps {
 export function Toast({ message, onClose }: ToastProps) {
   const icon =
     message.type === 'success' ? (
-      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
     ) : message.type === 'danger' ? (
-      <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
     ) : message.type === 'warning' ? (
-      <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
     ) : (
-      <Info className="w-5 h-5 text-sky-400 shrink-0" />
+      <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
     );
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-5 duration-200">
-      <div className="bg-slate-900 text-white px-4 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-800 max-w-md">
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 pb-[env(safe-area-inset-bottom)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:justify-end sm:px-0 sm:pb-0 animate-in fade-in slide-in-from-bottom-5 duration-200"
+    >
+      <div className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-3.5 py-3 text-white shadow-2xl sm:w-auto sm:min-w-[20rem] sm:px-4 sm:py-3.5">
         {icon}
-        <div className="flex-1 text-xs">
-          <h4 className="font-bold text-white">{message.title}</h4>
-          <p className="text-slate-300 text-[11px] mt-0.5">{message.desc}</p>
+        <div className="min-w-0 flex-1 text-xs">
+          <h4 className="break-words font-bold leading-snug text-white">{message.title}</h4>
+          {message.desc ? (
+            <p className="mt-0.5 break-words text-[11px] leading-relaxed text-slate-300">
+              {message.desc}
+            </p>
+          ) : null}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-white p-1 rounded-md cursor-pointer"
+          className="-mr-1 -mt-0.5 shrink-0 cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           aria-label="Close notification"
         >
-          <X className="w-4 h-4" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

@@ -17,42 +17,58 @@ type LegalShellProps = {
   children: React.ReactNode;
 };
 
-const LegalShell: React.FC<LegalShellProps> = ({ title, subtitle, icon, onBack, embedded, children }) => (
-  <div className={embedded ? 'w-full' : 'min-h-screen w-full bg-slate-100 px-4 py-8 sm:px-6 lg:px-10'}>
-    <div
-      className={`mx-auto max-w-3xl overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] ${
-        embedded ? '' : ''
-      }`}
-    >      <header className="border-b border-slate-100 bg-gradient-to-br from-[#1E4ED8] to-[#38BDF8] px-6 py-7 text-white sm:px-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs font-semibold backdrop-blur-sm">
-              <GraduationCap className="h-3.5 w-3.5" />
-              {PRODUCT_NAME}
+const LegalShell: React.FC<LegalShellProps> = ({
+  title,
+  subtitle,
+  icon,
+  onBack,
+  embedded,
+  children,
+}) => (
+  <div
+    className={
+      embedded
+        ? 'w-full min-w-0'
+        : 'min-h-screen w-full min-w-0 bg-slate-100 px-3 py-5 dark:bg-slate-950 sm:px-6 sm:py-8 lg:px-10'
+    }
+  >
+    <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[1.5rem]">
+      <header className="border-b border-slate-100 bg-gradient-to-br from-[#1E4ED8] to-[#38BDF8] px-4 py-5 text-white dark:border-slate-800 sm:px-8 sm:py-7">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm sm:mb-4 sm:text-xs">
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              <span>{PRODUCT_NAME}</span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20">{icon}</div>
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
-                <p className="mt-1 text-sm text-white/85">{subtitle}</p>
+            <div className="flex items-start gap-3 sm:items-center">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 sm:h-10 sm:w-10 sm:rounded-2xl">
+                {icon}
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h1>
+                <p className="mt-0.5 text-xs text-white/85 sm:mt-1 sm:text-sm">{subtitle}</p>
               </div>
             </div>
           </div>
+
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold backdrop-blur-sm transition hover:bg-white/25"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl bg-white/15 px-3 py-2 text-xs font-bold backdrop-blur-sm transition hover:bg-white/25"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back
             </button>
           ) : null}
         </div>
-        <p className="mt-5 text-xs text-white/75">Effective date: {EFFECTIVE_DATE} · Governed primarily by the laws of India, including the Digital Personal Data Protection Act, 2023 (DPDP Act)</p>
+
+        <p className="mt-4 text-[11px] leading-relaxed text-white/80 sm:mt-5 sm:text-xs">
+          Effective date: {EFFECTIVE_DATE} · Governed primarily by the laws of India, including the Digital Personal Data Protection Act, 2023 (DPDP Act)
+        </p>
       </header>
 
-      <article className="space-y-7 px-6 py-8 text-sm leading-relaxed text-slate-600 sm:px-8 prose-headings:font-bold">
+      <article className="space-y-6 break-words px-4 py-6 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300 sm:space-y-7 sm:px-8 sm:py-8 sm:text-sm">
         {children}
       </article>
     </div>
@@ -60,8 +76,8 @@ const LegalShell: React.FC<LegalShellProps> = ({ title, subtitle, icon, onBack, 
 );
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="space-y-2.5">
-    <h2 className="text-base font-bold text-slate-900">{title}</h2>
+  <section className="space-y-2 sm:space-y-2.5">
+    <h2 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">{title}</h2>
     <div className="space-y-2">{children}</div>
   </section>
 );
@@ -95,7 +111,7 @@ export const PrivacyPolicyPage: React.FC<{ onBack?: () => void; embedded?: boole
 
     <Section title="3. Personal data we process">
       <p>Depending on how the Institution uses the system, we may process:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Identity and contact details (name, email, phone, address, guardian details)</li>
         <li>Academic records (class, batch, subjects, attendance, timetable, history notes)</li>
         <li>Fee and payment records (fee structures, dues, receipts, payment mode references)</li>
@@ -111,7 +127,7 @@ export const PrivacyPolicyPage: React.FC<{ onBack?: () => void; embedded?: boole
 
     <Section title="4. Purposes of processing (DPDP – purpose limitation)">
       <p>Personal data is processed only for lawful educational and administrative purposes, including to:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Create and manage student, parent, and staff records</li>
         <li>Run attendance, timetable, academic, and fee workflows</li>
         <li>Issue receipts and maintain financial/operational records</li>
@@ -143,7 +159,7 @@ export const PrivacyPolicyPage: React.FC<{ onBack?: () => void; embedded?: boole
 
     <Section title="7. Sharing and processors">
       <p>Personal data may be shared only with:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Authorised Institution staff on a need-to-know basis</li>
         <li>Cloud / authentication / hosting processors engaged to run {PRODUCT_NAME} securely</li>
         <li>Payment or banking partners if the Institution enables payment integrations (transaction references only as needed)</li>
@@ -170,7 +186,7 @@ export const PrivacyPolicyPage: React.FC<{ onBack?: () => void; embedded?: boole
 
     <Section title="10. Your rights under the DPDP Act">
       <p>Data Principals (including parents/guardians acting for children, where applicable) may request:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Confirmation whether their personal data is being processed, and a summary of such data</li>
         <li>Correction and updating of inaccurate or incomplete personal data</li>
         <li>Erasure of personal data that is no longer necessary for the stated purpose (subject to legal exceptions)</li>
@@ -194,7 +210,7 @@ export const PrivacyPolicyPage: React.FC<{ onBack?: () => void; embedded?: boole
     <Section title="12. Grievance redressal">
       <p>
         For privacy requests or complaints, contact the Institution’s Data Protection / Grievance contact at{' '}
-        <span className="font-semibold text-slate-800">{GRIEVANCE_EMAIL}</span> (replace with your live institutional email before production go-live)
+        <span className="break-all font-semibold text-slate-800 dark:text-white">{GRIEVANCE_EMAIL}</span> (replace with your live institutional email before production go-live)
         or through your campus administrator. If unresolved, you may escalate to the Data Protection Board of India as provided under the DPDP Act.
       </p>
     </Section>
@@ -236,7 +252,7 @@ export const TermsAndConditionsPage: React.FC<{ onBack?: () => void; embedded?: 
     </Section>
 
     <Section title="3. Eligibility and accounts">
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Access is invite-only. Public self-registration is not offered.</li>
         <li>You must use accurate credentials assigned by the Institution.</li>
         <li>You are responsible for keeping passwords confidential and for activity under your account.</li>
@@ -247,7 +263,7 @@ export const TermsAndConditionsPage: React.FC<{ onBack?: () => void; embedded?: 
 
     <Section title="4. Acceptable use">
       <p>You agree not to:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Access data outside your authorised role</li>
         <li>Upload unlawful, defamatory, or infringing content</li>
         <li>Attempt to bypass security, rate limits, or audit controls</li>
@@ -259,7 +275,7 @@ export const TermsAndConditionsPage: React.FC<{ onBack?: () => void; embedded?: 
 
     <Section title="5. Institutional responsibilities (Data Fiduciary)">
       <p>The Institution using this instance is responsible for:</p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1.5 pl-5">
         <li>Lawful collection of student/parent/staff data and notices/consent where required under the DPDP Act</li>
         <li>Appointing authorised users and reviewing role permissions</li>
         <li>Configuring accurate institution details, fee policies, and retention practices</li>
@@ -341,7 +357,7 @@ export const TermsAndConditionsPage: React.FC<{ onBack?: () => void; embedded?: 
     <Section title="15. Contact">
       <p>
         For terms-related notices, contact your campus administrator or{' '}
-        <span className="font-semibold text-slate-800">{GRIEVANCE_EMAIL}</span> (update to your production contact before go-live).
+        <span className="break-all font-semibold text-slate-800 dark:text-white">{GRIEVANCE_EMAIL}</span> (update to your production contact before go-live).
       </p>
     </Section>
 

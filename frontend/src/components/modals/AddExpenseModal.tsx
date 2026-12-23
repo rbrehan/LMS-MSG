@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';

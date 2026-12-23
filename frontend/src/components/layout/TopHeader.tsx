@@ -40,14 +40,8 @@ export const TopHeader: React.FC = () => {
   const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
 
   const userRole = currentUser?.role || 'teacher';
-
   const isStudent = userRole === 'student';
-
-  const canManageUsers = [
-    'admin',
-    'principal',
-    'superadmin',
-  ].includes(userRole);
+  const canManageUsers = ['admin', 'principal', 'superadmin'].includes(userRole);
 
   const roleLabels: Record<string, string> = {
     student: 'Student',
@@ -72,29 +66,42 @@ export const TopHeader: React.FC = () => {
   const messagesRef = useRef<HTMLDivElement>(null);
   const yearRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns on outside click
+  const closeAllDropdowns = () => {
+    setNotifDropdownOpen(false);
+    setProfileDropdownOpen(false);
+    setMessagesDropdownOpen(false);
+    setYearDropdownOpen(false);
+  };
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (notifRef.current && !notifRef.current.contains(target)) {
         setNotifDropdownOpen(false);
       }
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+      if (profileRef.current && !profileRef.current.contains(target)) {
         setProfileDropdownOpen(false);
       }
-      if (messagesRef.current && !messagesRef.current.contains(event.target as Node)) {
+      if (messagesRef.current && !messagesRef.current.contains(target)) {
         setMessagesDropdownOpen(false);
       }
-      if (yearRef.current && !yearRef.current.contains(event.target as Node)) {
+      if (yearRef.current && !yearRef.current.contains(target)) {
         setYearDropdownOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAllDropdowns();
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
-  const visibleNotifications = notifications.filter(n => {
+  const visibleNotifications = notifications.filter((n) => {
     if (!currentUser) return false;
-
     return (
       n.targetUserId === currentUser.id ||
       n.targetRole === userRole ||
@@ -102,20 +109,16 @@ export const TopHeader: React.FC = () => {
     );
   });
 
-  const unreadNotifCount = visibleNotifications.filter(
-    n => !n.read
-  ).length;
+  const unreadNotifCount = visibleNotifications.filter((n) => !n.read).length;
 
-  const openNotification = (notification: typeof notifications[number]) => {
+  const openNotification = (notification: (typeof notifications)[number]) => {
     markNotificationAsRead(notification.id);
-
     const route = notification.route;
 
     if (route) {
       const allowed = isStudent
         ? route.startsWith('student/') || route.startsWith('legal/')
-        : !route.startsWith('student/') &&
-          !route.startsWith('superadmin/');
+        : !route.startsWith('student/') && !route.startsWith('superadmin/');
 
       if (allowed) {
         setCurrentRoute(route);
@@ -125,7 +128,6 @@ export const TopHeader: React.FC = () => {
     setNotifDropdownOpen(false);
   };
 
-  // Resolve page title & section from currentRoute
   const getPageDetails = () => {
     if (currentRoute === 'legal/privacy') {
       return { section: 'Legal', title: 'Privacy Policy' };
@@ -150,13 +152,13 @@ export const TopHeader: React.FC = () => {
         permissions: 'Global Access Control',
         'database-manager': 'Local Database & Backups',
         'audit-logs': 'Security & Audit Trail',
-        'system-health': 'System Health & Diagnostics'
+        'system-health': 'System Health & Diagnostics',
       };
       return { section: 'Developer Console', title: map[sub] || 'Developer Console' };
     }
     for (const sec of NAV_SECTIONS) {
       if (sec.children) {
-        const found = sec.children.find(c => c.route === currentRoute);
+        const found = sec.children.find((c) => c.route === currentRoute);
         if (found) {
           return { section: sec.label, title: found.label };
         }
@@ -166,227 +168,253 @@ export const TopHeader: React.FC = () => {
   };
 
   const pageDetails = getPageDetails();
+  const activeYearMeta = ACADEMIC_YEARS.find((y) => y.value === academicYear);
+
+  const menuPanelClass =
+    'cms-menu absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 shadow-xl shadow-slate-900/10 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/95 dark:shadow-black/40';
 
   return (
-    <header className="h-[4.25rem] sticky top-0 z-20 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between gap-4 transition-colors">
-      {/* Left section: Toggle & Title */}
-      <div className="flex items-center gap-3 lg:gap-4 min-w-0">
+    <header className="cms-topbar sticky top-0 z-40 flex h-16 min-h-[4rem] w-full items-center justify-between gap-1.5 border-b border-slate-200/80 bg-white/90 px-2 backdrop-blur-xl transition-colors sm:h-[4.25rem] sm:min-h-[4.25rem] sm:gap-3 sm:px-4 lg:gap-4 lg:px-6 dark:border-slate-800 dark:bg-slate-950/90">
+      {/* Left section: Sidebar toggles & breadcrumbs */}
+      <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="shrink-0 touch-manipulation rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
           id="mobile-sidebar-toggle"
           aria-label="Open Mobile Menu"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="h-5 w-5" />
         </button>
 
         <button
-          onClick={() => setSidebarCollapsed(prev => !prev)}
-          className="hidden lg:flex p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          type="button"
+          onClick={() => setSidebarCollapsed((prev) => !prev)}
+          className="hidden shrink-0 touch-manipulation rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 lg:flex dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           id="desktop-sidebar-toggle"
           title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           aria-label="Toggle Sidebar Collapse"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="h-5 w-5" />
         </button>
 
-        <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+        <div className="hidden h-7 w-px shrink-0 bg-slate-200 sm:block dark:bg-slate-800" />
 
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-[0.12em]">
-            <span>{institutionConfig.schoolName || 'Campus LMS'}</span>
-            <span className="text-slate-300 dark:text-slate-600">/</span>
-            <span className="text-blue-600 dark:text-blue-400 normal-case tracking-normal">{pageDetails.section}</span>
+        <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 sm:text-[11px] sm:tracking-[0.12em] dark:text-slate-500">
+            <span className="truncate">{institutionConfig.schoolName || 'Campus LMS'}</span>
+            <span className="hidden shrink-0 text-slate-300 xl:inline dark:text-slate-600">/</span>
+            <span className="hidden shrink-0 normal-case tracking-normal text-blue-600 xl:inline dark:text-blue-400">
+              {pageDetails.section}
+            </span>
           </div>
-          <h1 className="font-[family-name:var(--font-display)] text-base lg:text-lg font-bold text-[var(--cms-text)] truncate tracking-tight">
+          <span className="hidden truncate font-[family-name:var(--font-display)] text-sm font-bold text-slate-800 xl:block dark:text-slate-100">
             {pageDetails.title}
-          </h1>
+          </span>
         </div>
       </div>
 
-      {/* Center/Right controls */}
-      <div className="flex items-center gap-2 lg:gap-3">
-        {/* Global Search Bar */}
-        {currentUser?.role === 'student' ? null : (
-        <div
-          onClick={() => setIsSearchModalOpen(true)}
-          className="hidden md:flex items-center gap-2 px-3 py-2 bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-100 text-slate-500 dark:text-slate-400 rounded-xl cursor-pointer border border-slate-200/70 dark:border-slate-700 transition-all w-48 lg:w-72 group"
-          id="global-search-trigger"
-        >
-          <Search className="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" />
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-normal select-none truncate">Search students, fees...</span>
-          <kbd className="hidden lg:inline-block ml-auto text-[10px] bg-white dark:bg-slate-700 text-slate-400 dark:text-slate-300 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-600 font-mono">
-            ⌘K
-          </kbd>
-        </div>
-        )}
-
-        {/* Mobile Search Icon Button */}
-        {currentUser?.role === 'student' ? null : (
-        <button
-          onClick={() => setIsSearchModalOpen(true)}
-          className="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-          id="mobile-search-btn"
-          aria-label="Search"
-        >
-          <Search className="w-5 h-5" />
-        </button>
-        )}
-
+      {/* Right controls */}
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5 lg:gap-2.5">
+        {/* Global Search Trigger */}
         {!isStudent && (
           <>
-            {/* Academic Year Dropdown */}
-            <div className="relative" ref={yearRef}>
-              <button
-                type="button"
-                id="academic-year-select"
-                aria-haspopup="listbox"
-                aria-expanded={yearDropdownOpen}
-                onClick={() => {
-                  setYearDropdownOpen((prev) => !prev);
-                  setNotifDropdownOpen(false);
-                  setMessagesDropdownOpen(false);
-                  setProfileDropdownOpen(false);
-                }}
-                className="group flex items-center gap-2 rounded-xl border border-blue-200/80 bg-gradient-to-b from-blue-50 to-sky-50/80 px-3 py-2 text-xs font-semibold text-blue-800 shadow-sm shadow-blue-500/5 transition-all hover:border-blue-300 hover:shadow-md hover:shadow-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:border-blue-800/70 dark:from-blue-950/70 dark:to-slate-900/80 dark:text-blue-200 dark:hover:border-blue-700"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
-                  <Calendar className="h-3.5 w-3.5" />
-                </span>
-                <span className="hidden sm:inline tracking-tight">
-                  {ACADEMIC_YEARS.find((y) => y.value === academicYear)?.label ?? academicYear}
-                  {ACADEMIC_YEARS.find((y) => y.value === academicYear)?.current ? (
-                    <span className="ml-1.5 rounded-md bg-blue-600/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:bg-blue-400/15 dark:text-blue-300">
-                      Current
-                    </span>
-                  ) : null}
-                </span>
-                <span className="sm:hidden tracking-tight">{academicYear}</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-blue-500 transition-transform duration-200 dark:text-blue-400 ${yearDropdownOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
+            <button
+              type="button"
+              onClick={() => setIsSearchModalOpen(true)}
+              className="group hidden w-40 touch-manipulation items-center gap-2 rounded-xl border border-slate-200/70 bg-slate-100/80 px-3 py-2 text-left text-slate-500 transition-all hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:flex lg:w-56 xl:w-72 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+              id="global-search-trigger"
+            >
+              <Search className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400" />
+              <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+                Search students, fees...
+              </span>
+              <kbd className="ml-auto hidden shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 xl:inline-block dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                ⌘K
+              </kbd>
+            </button>
 
-              {yearDropdownOpen && (
-                <div
-                  role="listbox"
-                  aria-label="Academic year"
-                  className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl shadow-slate-900/10 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 dark:border-slate-700 dark:bg-slate-900/95 dark:shadow-black/40"
-                >
-                  <p className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
-                    Academic session
-                  </p>
-                  {ACADEMIC_YEARS.map((year) => {
-                    const selected = academicYear === year.value;
-                    return (
-                      <button
-                        key={year.value}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        onClick={() => {
-                          setAcademicYear(year.value);
-                          setYearDropdownOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left text-xs font-semibold transition-colors ${
-                          selected
-                            ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
-                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <Calendar className={`h-3.5 w-3.5 ${selected ? 'text-blue-100' : 'text-slate-400 dark:text-slate-500'}`} />
-                          {year.label}
-                        </span>
-                        {year.current ? (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                              selected
-                                ? 'bg-white/20 text-white'
-                                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                            }`}
-                          >
-                            Current
-                          </span>
-                        ) : selected ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-blue-100" />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsSearchModalOpen(true)}
+              className="shrink-0 touch-manipulation rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:p-2 md:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+              id="mobile-search-btn"
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
           </>
         )}
 
+        {/* Academic Year Dropdown */}
         {!isStudent && (
-          <>
-            {/* Messages Icon */}
-            <div className="relative" ref={messagesRef}>
-              <button
-                onClick={() => setMessagesDropdownOpen(prev => !prev)}
-                className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors"
-                id="messages-btn"
-                aria-label="Messages"
-              >
-                <MessageSquare className="w-5 h-5" />
-              </button>
+          <div className="relative shrink-0" ref={yearRef}>
+            <button
+              type="button"
+              id="academic-year-select"
+              aria-haspopup="listbox"
+              aria-expanded={yearDropdownOpen}
+              aria-label={`Academic year ${activeYearMeta?.label ?? academicYear}`}
+              onClick={() => {
+                const next = !yearDropdownOpen;
+                closeAllDropdowns();
+                setYearDropdownOpen(next);
+              }}
+              className="group flex touch-manipulation items-center gap-1 whitespace-nowrap rounded-xl border border-blue-200/80 bg-gradient-to-b from-blue-50 to-sky-50/80 p-1.5 text-xs font-semibold text-blue-800 shadow-sm shadow-blue-500/5 transition-all hover:border-blue-300 hover:shadow-md hover:shadow-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:gap-1.5 sm:px-3 sm:py-2 dark:border-blue-800/70 dark:from-blue-950/70 dark:to-slate-900/80 dark:text-blue-200 dark:hover:border-blue-700"
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 sm:h-6 sm:w-6 dark:bg-blue-400/15 dark:text-blue-300">
+                <Calendar className="h-3.5 w-3.5" />
+              </span>
+              <span className="hidden tracking-tight md:inline">
+                {activeYearMeta?.label ?? academicYear}
+                {activeYearMeta?.current ? (
+                  <span className="ml-1.5 rounded-md bg-blue-600/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:bg-blue-400/15 dark:text-blue-300">
+                    Current
+                  </span>
+                ) : null}
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-blue-500 transition-transform duration-200 dark:text-blue-400 ${
+                  yearDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-              {messagesDropdownOpen && (
-                <div className="cms-menu absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
-                    <span className="font-bold text-sm text-slate-800 dark:text-slate-100">Direct Messages</span>
-                  </div>
-                  <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                    Parent messaging is not available yet. Use student and parent records from the dashboard.
-                  </div>
-                  <div className="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+            {yearDropdownOpen && (
+              <div
+                role="listbox"
+                aria-label="Academic year"
+                className={`${menuPanelClass} w-[min(14rem,calc(100vw-1rem))] p-1.5`}
+              >
+                <p className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+                  Academic session
+                </p>
+                {ACADEMIC_YEARS.map((year) => {
+                  const selected = academicYear === year.value;
+                  return (
                     <button
-                      onClick={() => { setCurrentRoute('dashboard'); setMessagesDropdownOpen(false); }}
-                      className="w-full py-1.5 text-center text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700"
+                      key={year.value}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        setAcademicYear(year.value);
+                        setYearDropdownOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left text-xs font-semibold transition-colors ${
+                        selected
+                          ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
+                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
                     >
-                      Go to Dashboard
+                      <span className="flex items-center gap-2">
+                        <Calendar
+                          className={`h-3.5 w-3.5 ${
+                            selected ? 'text-blue-100' : 'text-slate-400 dark:text-slate-500'
+                          }`}
+                        />
+                        {year.label}
+                      </span>
+                      {year.current ? (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                            selected
+                              ? 'bg-white/20 text-white'
+                              : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          }`}
+                        >
+                          Current
+                        </span>
+                      ) : selected ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-blue-100" />
+                      ) : null}
                     </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
 
-        {/* Notification Icon & Dropdown */}
-        <div className="relative" ref={notifRef}>
+        {/* Messages Dropdown */}
+        {!isStudent && (
+          <div className="relative shrink-0" ref={messagesRef}>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !messagesDropdownOpen;
+                closeAllDropdowns();
+                setMessagesDropdownOpen(next);
+              }}
+              className="relative touch-manipulation rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:p-2 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              id="messages-btn"
+              aria-label="Messages"
+            >
+              <MessageSquare className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+
+            {messagesDropdownOpen && (
+              <div className={`${menuPanelClass} w-[min(20rem,calc(100vw-1rem))] py-2`}>
+                <div className="border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                    Direct Messages
+                  </span>
+                </div>
+                <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Parent messaging is not available yet. Use student and parent records from the dashboard.
+                </div>
+                <div className="border-t border-slate-100 bg-slate-50/50 p-2 dark:border-slate-800 dark:bg-slate-800/40">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentRoute('dashboard');
+                      setMessagesDropdownOpen(false);
+                    }}
+                    className="w-full py-1.5 text-center text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                  >
+                    Go to Dashboard
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Notifications Dropdown */}
+        <div className="relative shrink-0" ref={notifRef}>
           <button
-            onClick={() => setNotifDropdownOpen(prev => !prev)}
-            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors"
+            type="button"
+            onClick={() => {
+              const next = !notifDropdownOpen;
+              closeAllDropdowns();
+              setNotifDropdownOpen(next);
+            }}
+            className="relative touch-manipulation rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:p-2 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             id="notifications-btn"
             aria-label="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
             {unreadNotifCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                {unreadNotifCount}
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white sm:right-1 sm:top-1 dark:ring-slate-900">
+                {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
               </span>
             )}
           </button>
 
           {notifDropdownOpen && (
-            <div className="cms-menu absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-sm text-slate-800 dark:text-slate-100">
+            <div className={`${menuPanelClass} w-[min(24rem,calc(100vw-1rem))] py-2`}>
+              <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                <div className="min-w-0">
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     {isStudent ? 'My Notifications' : 'Staff Notifications'}
                   </span>
-
-                  <p className="text-[10px] text-slate-400 mt-0.5">
+                  <p className="mt-0.5 text-[10px] text-slate-400">
                     {isStudent
                       ? 'Updates related to your studies and account'
                       : 'Institution and staff updates'}
                   </p>
-
                   {unreadNotifCount > 0 && (
-                    <span className="inline-block mt-1 text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                    <span className="mt-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
                       {unreadNotifCount} unread
                     </span>
                   )}
@@ -394,74 +422,73 @@ export const TopHeader: React.FC = () => {
 
                 {unreadNotifCount > 0 && (
                   <button
+                    type="button"
                     onClick={markAllNotificationsAsRead}
-                    className="text-xs text-blue-600 dark:text-blue-400 font-semibold"
+                    className="shrink-0 text-xs font-semibold text-blue-600 dark:text-blue-400"
                   >
                     Mark all read
                   </button>
                 )}
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
+              <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
                 {visibleNotifications.length === 0 ? (
                   <div className="px-4 py-10 text-center">
-                    <Bell className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-
+                    <Bell className="mx-auto mb-2 h-8 w-8 text-slate-300" />
                     <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                      You're all caught up!
+                      You&apos;re all caught up!
                     </p>
-
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="mt-1 text-xs text-slate-400">
                       New updates will appear here.
                     </p>
                   </div>
                 ) : (
-                  visibleNotifications.map(n => (
+                  visibleNotifications.map((n) => (
                     <button
                       key={n.id}
                       type="button"
                       onClick={() => openNotification(n)}
-                      className={`w-full text-left p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-start gap-3 ${
-                        !n.read
-                          ? 'bg-blue-50/40 dark:bg-blue-950/30'
-                          : ''
+                      className={`flex w-full items-start gap-3 p-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
+                        !n.read ? 'bg-blue-50/40 dark:bg-blue-950/30' : ''
                       }`}
                     >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                        n.type === 'fee'
-                          ? 'bg-amber-100 text-amber-600'
-                          : n.type === 'admission'
-                          ? 'bg-emerald-100 text-emerald-600'
-                          : n.type === 'exam'
-                          ? 'bg-purple-100 text-purple-600'
-                          : 'bg-blue-100 text-blue-600'
-                      }`}>
-                        <Bell className="w-4 h-4" />
+                      <div
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                          n.type === 'fee'
+                            ? 'bg-amber-100 text-amber-600'
+                            : n.type === 'admission'
+                            ? 'bg-emerald-100 text-emerald-600'
+                            : n.type === 'exam'
+                            ? 'bg-purple-100 text-purple-600'
+                            : 'bg-blue-100 text-blue-600'
+                        }`}
+                      >
+                        <Bell className="h-4 w-4" />
                       </div>
 
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-xs ${
-                          !n.read
-                            ? 'font-bold text-slate-900 dark:text-white'
-                            : 'font-medium text-slate-700 dark:text-slate-300'
-                        }`}>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-xs ${
+                            !n.read
+                              ? 'font-bold text-slate-900 dark:text-white'
+                              : 'font-medium text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
                           {n.title}
                         </p>
-
                         {n.body && (
-                          <p className="text-[11px] text-slate-500 mt-1">
+                          <p className="mt-1 break-words text-[11px] text-slate-500">
                             {n.body}
                           </p>
                         )}
-
-                        <div className="flex items-center gap-1.5 mt-1.5 text-[10px] text-slate-400">
-                          <Clock className="w-3 h-3" />
-                          {n.timestamp}
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+                          <Clock className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{n.timestamp}</span>
                         </div>
                       </div>
 
                       {!n.read && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600 mt-2 shrink-0" />
+                        <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
                       )}
                     </button>
                   ))
@@ -471,39 +498,38 @@ export const TopHeader: React.FC = () => {
           )}
         </div>
 
-        {/* Role-Based User Profile */}
+        {/* User Profile Dropdown */}
         <div
-          className="relative pl-1 lg:pl-3 border-l border-slate-200 dark:border-slate-800"
+          className="relative shrink-0 border-l border-slate-200 pl-1 sm:pl-2 lg:pl-3 dark:border-slate-800"
           ref={profileRef}
         >
           {isAuthenticated && (
             <button
+              type="button"
               onClick={() => {
-                setProfileDropdownOpen(prev => !prev);
-                setNotifDropdownOpen(false);
-                setMessagesDropdownOpen(false);
-                setYearDropdownOpen(false);
+                const next = !profileDropdownOpen;
+                closeAllDropdowns();
+                setProfileDropdownOpen(next);
               }}
-              className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
+              className="flex cursor-pointer touch-manipulation items-center gap-1 rounded-xl p-1 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:gap-2.5 dark:hover:bg-slate-800"
               id="header-profile-dropdown-btn"
               aria-expanded={profileDropdownOpen}
             >
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-xs ring-2 ring-blue-100 dark:ring-slate-700">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-xs ring-2 ring-blue-100 sm:h-9 sm:w-9 dark:ring-slate-700">
                 {currentUser?.name?.[0]?.toUpperCase() || 'U'}
               </div>
 
-              <div className="hidden sm:flex flex-col">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">
+              <div className="hidden max-w-[130px] flex-col lg:flex xl:max-w-[160px]">
+                <span className="truncate text-xs font-bold leading-tight text-slate-800 dark:text-slate-100">
                   {currentUser?.name || 'User'}
                 </span>
-
-                <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 leading-tight">
+                <span className="truncate text-[11px] font-semibold leading-tight text-blue-600 dark:text-blue-400">
                   {roleLabel}
                 </span>
               </div>
 
               <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-400 hidden sm:block transition-transform duration-200 ${
+                className={`hidden h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 sm:block ${
                   profileDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -511,115 +537,103 @@ export const TopHeader: React.FC = () => {
           )}
 
           {profileDropdownOpen && currentUser && (
-            <div className="cms-menu absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-
-              {/* User Information */}
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-400">
-                  Signed in as
-                </p>
-
-                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+            <div className={`${menuPanelClass} w-[min(16rem,calc(100vw-1rem))] py-2`}>
+              <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                <p className="text-xs font-semibold text-slate-400">Signed in as</p>
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                   {currentUser.name}
                 </p>
-
-                <p className="text-[11px] text-slate-500 truncate">
-                  {currentUser.email}
-                </p>
-
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                <p className="truncate text-[11px] text-slate-500">{currentUser.email}</p>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                     Active Session · {roleLabel}
                   </span>
                 </div>
               </div>
 
-              {/* STUDENT OPTIONS */}
               {isStudent ? (
-                <div className="p-1 space-y-0.5">
-
+                <div className="space-y-0.5 p-1">
                   <button
+                    type="button"
                     onClick={() => {
                       setCurrentRoute('student/home');
                       setProfileDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <Calendar className="w-4 h-4 text-slate-500" />
+                    <Calendar className="h-4 w-4 shrink-0 text-slate-500" />
                     Student Dashboard
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setCurrentRoute('student/profile');
                       setProfileDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <User className="w-4 h-4 text-slate-500" />
+                    <User className="h-4 w-4 shrink-0 text-slate-500" />
                     My Profile
                   </button>
-
                 </div>
               ) : (
-
-                /* ADMIN / STAFF OPTIONS */
-                <div className="p-1 space-y-0.5">
-
+                <div className="space-y-0.5 p-1">
                   <button
+                    type="button"
                     onClick={() => {
                       setCurrentRoute('dashboard');
                       setProfileDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <Calendar className="w-4 h-4 text-slate-500" />
+                    <Calendar className="h-4 w-4 shrink-0 text-slate-500" />
                     Dashboard Overview
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setCurrentRoute('settings/profile');
                       setProfileDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <User className="w-4 h-4 text-slate-500" />
+                    <User className="h-4 w-4 shrink-0 text-slate-500" />
                     My Profile
                   </button>
 
                   {canManageUsers && (
                     <button
+                      type="button"
                       onClick={() => {
                         setCurrentRoute('settings/users-roles');
                         setProfileDropdownOpen(false);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
-                      <ShieldCheck className="w-4 h-4 text-slate-500" />
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-slate-500" />
                       Users & Roles
                     </button>
                   )}
-
                 </div>
               )}
 
-              {/* Logout */}
-              <div className="p-1 border-t border-slate-100 dark:border-slate-800 mt-1">
+              <div className="mt-1 border-t border-slate-100 p-1 dark:border-slate-800">
                 <button
+                  type="button"
                   onClick={async () => {
                     setProfileDropdownOpen(false);
                     await logout();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
                   id="header-logout-btn"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <LogOut className="h-4 w-4 shrink-0 text-rose-500" />
                   Log Out
                 </button>
               </div>
-
             </div>
           )}
         </div>

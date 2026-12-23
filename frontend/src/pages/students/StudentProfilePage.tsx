@@ -7,11 +7,11 @@ import {
   CalendarCheck,
   Award,
   Printer,
-  Edit
+  Edit,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { FeeCollectionModal } from '../../components/modals/FeeCollectionModal';
-import { EditStudentModal } from "../../components/modals/EditStudentModal";
+import { EditStudentModal } from '../../components/modals/EditStudentModal';
 
 export const StudentProfilePage: React.FC = () => {
   const {
@@ -19,21 +19,26 @@ export const StudentProfilePage: React.FC = () => {
     students,
     setStudents,
     setCurrentRoute,
-    updateStudent
+    updateStudent,
   } = useApp();
   const [editOpen, setEditOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'fees' | 'academic' | 'documents'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'attendance' | 'fees' | 'academic' | 'documents'
+  >('overview');
   const [feeModalOpen, setFeeModalOpen] = useState(false);
 
   const student = selectedStudent || students[0];
 
   if (!student) {
     return (
-      <div className="bg-white rounded-2xl p-8 text-center border border-slate-200">
-        <p className="text-slate-500 text-sm">No student selected.</p>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          No student selected.
+        </p>
         <button
+          type="button"
           onClick={() => setCurrentRoute('students/student-list')}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold"
+          className="mt-4 cursor-pointer rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
         >
           Return to Student List
         </button>
@@ -41,99 +46,116 @@ export const StudentProfilePage: React.FC = () => {
     );
   }
 
+  const totalFee = Number(student.totalFee || 0);
+  const paidFee = Number(student.paidFee || 0);
+  const outstandingFee = Math.max(0, totalFee - paidFee);
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Top Banner Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-white shadow-md ring-4 ring-blue-50 bg-slate-100 flex items-center justify-center">
+      <div className="relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center md:gap-6">
+          <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-slate-100 shadow-md ring-4 ring-blue-50 dark:border-slate-800 dark:bg-slate-800 dark:ring-blue-950/60 sm:h-20 sm:w-20">
               {student.avatar ? (
                 <img
                   src={student.avatar}
                   alt={student.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-2xl font-bold text-slate-500">
-                  {student.name?.charAt(0)?.toUpperCase() || "S"}
+                <span className="text-xl font-bold text-slate-500 dark:text-slate-300 sm:text-2xl">
+                  {student.name?.charAt(0)?.toUpperCase() || 'S'}
                 </span>
               )}
             </div>
-            <div className="space-y-1">
+
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-extrabold text-slate-800">{student.name}</h2>
-                <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase ${
-                  student.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                }`}>
+                <h2 className="break-words text-lg font-extrabold text-slate-800 dark:text-white sm:text-xl">
+                  {student.name}
+                </h2>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    student.status === 'Active'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
                   {student.status}
                 </span>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
                   {student.admissionNo}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">
+
+              <p className="break-words text-xs font-medium text-slate-500 dark:text-slate-400">
                 {student.className} • Section {student.section} • Roll Number: #{student.rollNo} • Blood Group: {student.bloodGroup}
               </p>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-1">
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  {student.parentPhone}
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-slate-400">
+                <span className="flex items-center gap-1 break-all">
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  {student.parentPhone || '—'}
                 </span>
-                <span className="flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
-                  {student.parentEmail}
+                <span className="flex items-center gap-1 break-all">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  {student.parentEmail || '—'}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end md:w-auto">
             <button
+              type="button"
               onClick={() => window.print()}
-              className="px-3 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 sm:w-auto"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="h-4 w-4 shrink-0" />
               <span>Print Dossier</span>
             </button>
             <button
+              type="button"
               onClick={() => setEditOpen(true)}
-              className="px-3 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 sm:w-auto"
             >
-              <Edit className="w-4 h-4" />
+              <Edit className="h-4 w-4 shrink-0" />
               <span>Edit Student</span>
             </button>
             <button
+              type="button"
               onClick={() => setFeeModalOpen(true)}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-blue-500/20 cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 sm:w-auto"
             >
-              <CreditCard className="w-4 h-4" />
+              <CreditCard className="h-4 w-4 shrink-0" />
               <span>Collect Fee</span>
             </button>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-t border-slate-100 mt-6 pt-4 overflow-x-auto text-xs font-bold text-slate-500">
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-4 text-xs font-bold text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:mt-6">
           {[
             { id: 'overview', label: 'Overview & Profile', icon: User },
-            // { id: 'attendance', label: 'Attendance Record', icon: CalendarCheck },
-            // { id: 'fees', label: 'Fee Statement', icon: CreditCard },
-            // { id: 'academic', label: 'Academic Performance', icon: Award },
+            { id: 'attendance', label: 'Attendance Record', icon: CalendarCheck },
+            { id: 'fees', label: 'Fee Statement', icon: CreditCard },
+            { id: 'academic', label: 'Academic Performance', icon: Award },
           ].map(tab => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                type="button"
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 transition-all sm:px-4 ${
                   active
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                    : 'hover:bg-slate-50 hover:text-slate-700'
+                    ? 'border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'hover:bg-slate-50 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -143,150 +165,217 @@ export const StudentProfilePage: React.FC = () => {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
             {/* General Info Card */}
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+              <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
                 Personal & Enrollment Details
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
-                <div>
-                  <span className="text-slate-400 block font-medium">Date of Birth</span>
-                  <span className="font-bold text-slate-800">{student.dob}</span>
+              <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Date of Birth</span>
+                  <span className="break-words font-bold text-slate-800 dark:text-slate-100">
+                    {student.dob || '—'}
+                  </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Gender</span>
-                  <span className="font-bold text-slate-800">{student.gender}</span>
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Gender</span>
+                  <span className="break-words font-bold text-slate-800 dark:text-slate-100">
+                    {student.gender || '—'}
+                  </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Admission Date</span>
-                  <span className="font-bold text-slate-800">{student.admissionDate}</span>
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Admission Date</span>
+                  <span className="break-words font-bold text-slate-800 dark:text-slate-100">
+                    {student.admissionDate || '—'}
+                  </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Emergency Contact</span>
-                  <span className="font-bold text-slate-800">{student.emergencyContact}</span>
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Emergency Contact</span>
+                  <span className="break-all font-bold text-slate-800 dark:text-slate-100">
+                    {student.emergencyContact || '—'}
+                  </span>
                 </div>
-                <div className="sm:col-span-2">
-                  <span className="text-slate-400 block font-medium">Residential Address</span>
-                  <span className="font-bold text-slate-800">{student.address}</span>
+                <div className="min-w-0 sm:col-span-2">
+                  <span className="block font-medium text-slate-400">Residential Address</span>
+                  <span className="break-words font-bold text-slate-800 dark:text-slate-100">
+                    {student.address || '—'}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Parent Info Card */}
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+              <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
                 Guardian Information
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div>
-                  <span className="text-slate-400 block font-medium">Parent / Guardian Name</span>
-                  <span className="font-bold text-slate-800">{student.parentName}</span>
+              <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Parent / Guardian Name</span>
+                  <span className="break-words font-bold text-slate-800 dark:text-slate-100">
+                    {student.parentName || '—'}
+                  </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Primary Mobile</span>
-                  <span className="font-bold text-slate-800">{student.parentPhone}</span>
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Primary Mobile</span>
+                  <span className="break-all font-bold text-slate-800 dark:text-slate-100">
+                    {student.parentPhone || '—'}
+                  </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block font-medium">Guardian Email</span>
-                  <span className="font-bold text-slate-800">{student.parentEmail}</span>
+                <div className="min-w-0">
+                  <span className="block font-medium text-slate-400">Guardian Email</span>
+                  <span className="break-all font-bold text-slate-800 dark:text-slate-100">
+                    {student.parentEmail || '—'}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Quick Metrics Column */}
-          {/* <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-800">Academic Standing</h3>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Attendance Rate</span>
-                  <span className="font-bold text-emerald-600">{student.attendanceRate}%</span>
+          <div className="min-w-0 space-y-4 sm:space-y-6">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                Academic Standing
+              </h3>
+              <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/60">
+                <div className="flex justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-500 dark:text-slate-400">
+                    Attendance Rate
+                  </span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {student.attendanceRate ?? 0}%
+                  </span>
                 </div>
-                <div className="w-full bg-slate-200 rounded-full h-2">
-                  <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${student.attendanceRate}%` }} />
+                <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700">
+                  <div
+                    className="h-2 rounded-full bg-emerald-500"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, Number(student.attendanceRate || 0)))}%`,
+                    }}
+                  />
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
-                <span className="text-slate-500 font-medium block">Tuition Fee Status</span>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-slate-800 font-bold">₹{student.paidFee.toLocaleString('en-IN')} / ₹{student.totalFee.toLocaleString('en-IN')}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    student.feeStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                  }`}>
+              <div className="space-y-1 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-800/60">
+                <span className="block font-medium text-slate-500 dark:text-slate-400">
+                  Tuition Fee Status
+                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="font-bold text-slate-800 dark:text-white">
+                    ₹{paidFee.toLocaleString('en-IN')} / ₹{totalFee.toLocaleString('en-IN')}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      student.feeStatus === 'Paid'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                    }`}
+                  >
                     {student.feeStatus}
                   </span>
                 </div>
               </div>
             </div>
-          </div> */}
+          </div>
         </div>
       )}
 
       {activeTab === 'fees' && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-800">Fee Ledger & Transaction Records</h3>
-            <span className="text-xs font-bold text-blue-600">Total Outstanding: ₹{(student.totalFee - student.paidFee).toLocaleString('en-IN')}</span>
+        <div className="min-w-0 space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <div className="flex flex-col justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+              Fee Ledger & Transaction Records
+            </h3>
+            <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+              Total Outstanding: ₹{outstandingFee.toLocaleString('en-IN')}
+            </span>
           </div>
 
-          <table className="w-full text-left text-xs">
-            <thead className="text-slate-400 font-bold uppercase tracking-wider bg-slate-50">
-              <tr>
-                <th className="p-3">Fee Head</th>
-                <th className="p-3">Due Date</th>
-                <th className="p-3">Amount</th>
-                <th className="p-3">Paid</th>
-                <th className="p-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr>
-                <td className="p-3 font-bold text-slate-800">Term 1 Tuition & Computer Fee</td>
-                <td className="p-3 text-slate-500">10 May 2024</td>
-                <td className="p-3 font-semibold text-slate-800">₹25,000</td>
-                <td className="p-3 font-semibold text-emerald-600">₹25,000</td>
-                <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">PAID</span></td>
-              </tr>
-              <tr>
-                <td className="p-3 font-bold text-slate-800">Term 2 Tuition & Exam Fee</td>
-                <td className="p-3 text-slate-500">15 Oct 2024</td>
-                <td className="p-3 font-semibold text-slate-800">₹20,000</td>
-                <td className="p-3 font-semibold text-slate-400">₹{student.paidFee > 25000 ? (student.paidFee - 25000).toLocaleString('en-IN') : 0}</td>
-                <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                    student.paidFee >= student.totalFee ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                  }`}>
-                    {student.paidFee >= student.totalFee ? 'PAID' : 'DUE'}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[580px] text-left text-xs">
+              <thead className="bg-slate-50 font-bold uppercase tracking-wider text-slate-400 dark:bg-slate-950">
+                <tr>
+                  <th className="whitespace-nowrap p-3">Fee Head</th>
+                  <th className="whitespace-nowrap p-3">Due Date</th>
+                  <th className="whitespace-nowrap p-3">Amount</th>
+                  <th className="whitespace-nowrap p-3">Paid</th>
+                  <th className="whitespace-nowrap p-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tr>
+                  <td className="p-3 font-bold text-slate-800 dark:text-white">
+                    Term 1 Tuition & Computer Fee
+                  </td>
+                  <td className="whitespace-nowrap p-3 text-slate-500 dark:text-slate-400">
+                    10 May 2024
+                  </td>
+                  <td className="whitespace-nowrap p-3 font-semibold text-slate-800 dark:text-slate-200">
+                    ₹25,000
+                  </td>
+                  <td className="whitespace-nowrap p-3 font-semibold text-emerald-600 dark:text-emerald-400">
+                    ₹25,000
+                  </td>
+                  <td className="whitespace-nowrap p-3">
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      PAID
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-bold text-slate-800 dark:text-white">
+                    Term 2 Tuition & Exam Fee
+                  </td>
+                  <td className="whitespace-nowrap p-3 text-slate-500 dark:text-slate-400">
+                    15 Oct 2024
+                  </td>
+                  <td className="whitespace-nowrap p-3 font-semibold text-slate-800 dark:text-slate-200">
+                    ₹20,000
+                  </td>
+                  <td className="whitespace-nowrap p-3 font-semibold text-slate-400">
+                    ₹{paidFee > 25000 ? (paidFee - 25000).toLocaleString('en-IN') : 0}
+                  </td>
+                  <td className="whitespace-nowrap p-3">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        paidFee >= totalFee
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                      }`}
+                    >
+                      {paidFee >= totalFee ? 'PAID' : 'DUE'}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {activeTab === 'attendance' && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">Monthly Attendance Summary</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800">
-              <span className="block text-slate-500">Total Working Days</span>
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            Monthly Attendance Summary
+          </h3>
+          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4 sm:gap-4">
+            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="block text-slate-500 dark:text-slate-400">Total Working Days</span>
               <span className="text-lg font-bold">180 Days</span>
             </div>
-            <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800">
-              <span className="block text-slate-500">Present</span>
+            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="block text-slate-500 dark:text-slate-400">Present</span>
               <span className="text-lg font-bold">171 Days</span>
             </div>
-            <div className="p-3 rounded-xl bg-rose-50 text-rose-800">
-              <span className="block text-slate-500">Absent</span>
+            <div className="rounded-xl bg-rose-50 p-3 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
+              <span className="block text-slate-500 dark:text-slate-400">Absent</span>
               <span className="text-lg font-bold">7 Days</span>
             </div>
-            <div className="p-3 rounded-xl bg-amber-50 text-amber-800">
-              <span className="block text-slate-500">Approved Leave</span>
+            <div className="rounded-xl bg-amber-50 p-3 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+              <span className="block text-slate-500 dark:text-slate-400">Approved Leave</span>
               <span className="text-lg font-bold">2 Days</span>
             </div>
           </div>
@@ -294,20 +383,29 @@ export const StudentProfilePage: React.FC = () => {
       )}
 
       {activeTab === 'academic' && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">Term 1 Assessment Scores</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-white">
+            Term 1 Assessment Scores
+          </h3>
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
             {[
               { sub: 'Mathematics', marks: '92/100', grade: 'A+' },
               { sub: 'Science', marks: '88/100', grade: 'A' },
               { sub: 'English Language', marks: '94/100', grade: 'A+' },
               { sub: 'Social Studies', marks: '85/100', grade: 'A' },
               { sub: 'Computer Science', marks: '98/100', grade: 'A+' },
-              { sub: 'Second Language', marks: '90/100', grade: 'A+' }
+              { sub: 'Second Language', marks: '90/100', grade: 'A+' },
             ].map(item => (
-              <div key={item.sub} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
-                <span className="font-semibold text-slate-700">{item.sub}</span>
-                <span className="font-bold text-blue-600">{item.marks} ({item.grade})</span>
+              <div
+                key={item.sub}
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60"
+              >
+                <span className="truncate font-semibold text-slate-700 dark:text-slate-200">
+                  {item.sub}
+                </span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-blue-600 dark:text-blue-400">
+                  {item.marks} ({item.grade})
+                </span>
               </div>
             ))}
           </div>
@@ -319,22 +417,20 @@ export const StudentProfilePage: React.FC = () => {
         isOpen={feeModalOpen}
         onClose={() => setFeeModalOpen(false)}
         defaultStudentName={student.name}
-        defaultAmount={student.totalFee - student.paidFee || 15000}
+        defaultAmount={outstandingFee || 15000}
       />
       <EditStudentModal
         open={editOpen}
         student={student}
         onClose={() => setEditOpen(false)}
-        onSave={async (changes) => {
+        onSave={async changes => {
           await updateStudent(student.id, changes);
           setEditOpen(false);
         }}
         onPhotoUploaded={(photoUrl: string) => {
           setStudents(prev =>
             prev.map(item =>
-              item.id === student.id
-                ? { ...item, avatar: photoUrl }
-                : item
+              item.id === student.id ? { ...item, avatar: photoUrl } : item
             )
           );
         }}

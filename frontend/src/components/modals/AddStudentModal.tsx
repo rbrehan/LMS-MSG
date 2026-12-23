@@ -82,19 +82,6 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
     return () => URL.revokeObjectURL(url);
   }, [photoFile]);
 
-  const photoPreviewUrl = useMemo(
-    () => (photoFile ? URL.createObjectURL(photoFile) : null),
-    [photoFile],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (photoPreviewUrl) {
-        URL.revokeObjectURL(photoPreviewUrl);
-      }
-    };
-  }, [photoPreviewUrl]);
-
   useEffect(() => {
     if (open) {
       setFormData(buildInitial(yearPrefix));
@@ -104,7 +91,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
   }, [open, yearPrefix]);
 
   const field =
-    'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+    'w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
   const classOptions = useMemo(
     () => classes.map((item) => ({ value: item.name, label: item.name })),
@@ -184,24 +171,33 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
       description="Quick enrollment — academic details, guardian contact, references, subjects, and fee baseline"
       icon={<UserPlus className="h-5 w-5" />}
       footer={
-        <>
-          <Button type="button" variant="secondary" onClick={onClose}>
+        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+          <Button type="button" variant="secondary" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
-          <Button type="submit" form="add-student-modal-form" disabled={saving}>
+          <Button
+            type="submit"
+            form="add-student-modal-form"
+            disabled={saving}
+            className="w-full sm:w-auto"
+          >
             {saving ? 'Saving…' : 'Admit Student'}
           </Button>
-        </>
+        </div>
       }
     >
       <form id="add-student-modal-form" onSubmit={handleSubmit} className="space-y-5">
+        {/* Student Details */}
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Student</h3>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+              Student
+            </h3>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-2">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="sm:col-span-2 lg:col-span-2">
               <label className="cms-label">Full name *</label>
               <input
                 required
@@ -211,14 +207,22 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
             </div>
+
             <div>
               <label className="cms-label">Admission no.</label>
-              <input readOnly className={`${field} font-mono text-slate-500`} value={formData.admissionNo} />
+              <input
+                readOnly
+                className={`${field} font-mono text-slate-500`}
+                value={formData.admissionNo}
+              />
             </div>
+
             <Select
               label="Gender"
               value={formData.gender}
-              onChange={(v) => setFormData({ ...formData, gender: v as 'Male' | 'Female' | 'Other' })}
+              onChange={(v) =>
+                setFormData({ ...formData, gender: v as 'Male' | 'Female' | 'Other' })
+              }
               className="w-full"
               options={[
                 { value: 'Male', label: 'Male' },
@@ -226,6 +230,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 { value: 'Other', label: 'Other' },
               ]}
             />
+
             <Select
               label="Class"
               value={formData.className}
@@ -233,6 +238,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
               className="w-full"
               options={classOptions}
             />
+
             <Select
               label="Section"
               value={formData.section}
@@ -244,6 +250,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 { value: 'C', label: 'Section C' },
               ]}
             />
+
             <div>
               <label className="cms-label">Roll no.</label>
               <input
@@ -253,6 +260,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, rollNo: e.target.value })}
               />
             </div>
+
             <div>
               <label className="cms-label">Date of birth</label>
               <input
@@ -264,35 +272,31 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
             </div>
           </div>
 
-          <div className="sm:col-span-3">
-            <label className="cms-label">
-              Student Profile Picture
-            </label>
+          <div className="pt-1">
+            <label className="cms-label">Student Profile Picture</label>
 
-            <div className="flex items-center gap-4 mt-2">
-              <div className="w-20 h-20 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                 {photoPreview ? (
                   <img
                     src={photoPreview}
                     alt="Student preview"
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <UserPlus className="w-8 h-8 text-slate-400" />
+                  <UserPlus className="h-8 w-8 text-slate-400" />
                 )}
               </div>
 
-              <div>
+              <div className="min-w-0 flex-1">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) =>
-                    setPhotoFile(e.target.files?.[0] || null)
-                  }
-                  className="text-xs"
+                  onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                  className="block w-full max-w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100 dark:text-slate-300 dark:file:bg-blue-950/60 dark:file:text-blue-300"
                 />
 
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="mt-1.5 text-[11px] text-slate-400">
                   JPG, PNG or WEBP. Maximum 5 MB.
                 </p>
               </div>
@@ -300,12 +304,16 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
           </div>
         </section>
 
-        <section className="space-y-3">
+        {/* Guardian Details */}
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Guardian</h3>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+              Guardian
+            </h3>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="cms-label">Parent / guardian *</label>
               <input
@@ -316,6 +324,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
               />
             </div>
+
             <div>
               <label className="cms-label">Phone *</label>
               <input
@@ -327,7 +336,8 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, parentPhone: e.target.value })}
               />
             </div>
-            <div>
+
+            <div className="sm:col-span-2 lg:col-span-1">
               <label className="cms-label">Email</label>
               <input
                 type="email"
@@ -337,7 +347,8 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
               />
             </div>
-            <div className="sm:col-span-3">
+
+            <div className="sm:col-span-2 lg:col-span-3">
               <label className="cms-label">Address</label>
               <textarea
                 rows={2}
@@ -351,36 +362,37 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
         </section>
 
         {/* Reference & Sibling Details */}
-        <section className="space-y-3 border-t border-slate-100 pt-4">
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
             <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-              Reference & Sibling Details
+              Reference &amp; Sibling Details
             </h3>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="cms-label">Referral Source</span>
+            <div className="space-y-1">
               <Select
+                label="Referral Source"
                 value={formData.referralSource}
                 onChange={(v) => setFormData({ ...formData, referralSource: v })}
+                className="w-full"
                 options={REFERRAL_SOURCES.map((v) => ({ value: v, label: v }))}
               />
-            </label>
+            </div>
 
-            <label className="block space-y-1">
-              <span className="cms-label">Referred By</span>
+            <div className="space-y-1">
+              <label className="cms-label">Referred By</label>
               <input
                 className={field}
                 placeholder="Referrer name"
                 value={formData.referenceName}
                 onChange={(e) => setFormData({ ...formData, referenceName: e.target.value })}
               />
-            </label>
+            </div>
 
-            <label className="block space-y-1">
-              <span className="cms-label">Reference Phone</span>
+            <div className="space-y-1">
+              <label className="cms-label">Reference Phone</label>
               <input
                 type="tel"
                 className={field}
@@ -388,23 +400,25 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 value={formData.referencePhone}
                 onChange={(e) => setFormData({ ...formData, referencePhone: e.target.value })}
               />
-            </label>
+            </div>
 
-            <label className="block space-y-1">
-              <span className="cms-label">Reference Relation</span>
+            <div className="space-y-1">
+              <label className="cms-label">Reference Relation</label>
               <input
                 className={field}
                 placeholder="e.g. Uncle, Colleague"
                 value={formData.referenceRelation}
-                onChange={(e) => setFormData({ ...formData, referenceRelation: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, referenceRelation: e.target.value })
+                }
               />
-            </label>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="cms-label">Existing Sibling Enrolled?</span>
+            <div className="space-y-1">
               <Select
+                label="Existing Sibling Enrolled?"
                 value={formData.hasSiblingEnrolled ? 'yes' : 'no'}
                 onChange={(v) =>
                   setFormData((prev) => ({
@@ -413,16 +427,17 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                     siblingStudentId: v === 'no' ? '' : prev.siblingStudentId,
                   }))
                 }
+                className="w-full"
                 options={[
                   { value: 'no', label: 'No' },
                   { value: 'yes', label: 'Yes' },
                 ]}
               />
-            </label>
+            </div>
 
             {formData.hasSiblingEnrolled && (
-              <label className="block space-y-1">
-                <span className="cms-label">Existing Sibling Student ID</span>
+              <div className="space-y-1">
+                <label className="cms-label">Existing Sibling Student ID</label>
                 <input
                   className={field}
                   placeholder="Existing student UUID"
@@ -431,28 +446,29 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                     setFormData({ ...formData, siblingStudentId: e.target.value })
                   }
                 />
-              </label>
+              </div>
             )}
           </div>
         </section>
 
         {/* Subject Enrolment */}
-        <section className="space-y-3 border-t border-slate-100 pt-4">
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />
             <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
               Subject Enrolment
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {(subjects || []).map((subject) => (
               <label
                 key={subject.id}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700"
+                className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 p-3 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
               >
                 <input
                   type="checkbox"
+                  className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500/30"
                   checked={formData.subjectIds.includes(subject.id)}
                   onChange={(e) => {
                     setFormData((prev) => {
@@ -466,7 +482,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                     });
                   }}
                 />
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {subject.name}
                 </span>
               </label>
@@ -474,21 +490,28 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
           </div>
         </section>
 
-        <section className="space-y-3">
+        {/* Fee Baseline */}
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Fee baseline</h3>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+              Fee baseline
+            </h3>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="cms-label">Annual fee (₹)</label>
               <input
                 type="number"
                 className={field}
                 value={formData.totalFee}
-                onChange={(e) => setFormData({ ...formData, totalFee: Number(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({ ...formData, totalFee: Number(e.target.value) })
+                }
               />
             </div>
+
             <div>
               <label className="cms-label">Blood group</label>
               <input
@@ -497,27 +520,31 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
               />
             </div>
-            <div>
+
+            <div className="sm:col-span-2 lg:col-span-1">
               <label className="cms-label">Emergency contact</label>
               <input
                 className={field}
                 placeholder="Alternate phone"
                 value={formData.emergencyContact}
-                onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, emergencyContact: e.target.value })
+                }
               />
             </div>
           </div>
         </section>
 
-        <section className="space-y-3">
+        {/* Student Contact */}
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
             <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
               Student contact
             </h3>
           </div>
 
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Student email is important for password generation and will be saved as contact information.
           </p>
 

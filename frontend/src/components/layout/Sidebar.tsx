@@ -181,10 +181,20 @@ export const Sidebar: React.FC = () => {
 
   const handleNavClick = (route: string) => {
     setCurrentRoute(route);
+    setMobileMenuOpen(false);
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-[var(--cms-sidebar)] text-slate-300 select-none border-r border-[var(--cms-sidebar-border)]">
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
+  const sidebarContent = (isCollapsed: boolean) => (
+    <div className="flex flex-col h-full min-h-0 w-full bg-[var(--cms-sidebar)] text-slate-300 select-none border-r border-[var(--cms-sidebar-border)]">
       {/* Brand Header */}
       <div className="h-[4.25rem] px-4 flex items-center justify-between border-b border-[var(--cms-sidebar-border)] sticky top-0 z-10 bg-[var(--cms-sidebar)]/95 backdrop-blur-md">
         <div
@@ -195,7 +205,7 @@ export const Sidebar: React.FC = () => {
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center text-white shadow-lg shadow-blue-500/25 shrink-0">
             <School className="w-5 h-5 text-white" />
           </div>
-          {!sidebarCollapsed && (
+          {!isCollapsed && (
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-[15px] tracking-tight text-white group-hover:text-sky-300 transition-colors truncate">
                 {institutionConfig.schoolName || 'Campus LMS'}
@@ -218,7 +228,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       <div className="px-3 pt-4 pb-2">
-        {!sidebarCollapsed && (
+        {!isCollapsed && (
           <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             Navigation
           </p>
@@ -226,7 +236,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Navigation List */}
-      <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-1">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-4 space-y-1">
         {navSections.map(section => {
           const Icon = section.icon;
           const isDirect = !!section.route;
@@ -246,10 +256,10 @@ export const Sidebar: React.FC = () => {
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
                 }`}
-                title={sidebarCollapsed ? section.label : undefined}
+                title={isCollapsed ? section.label : undefined}
               >
                 <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                {!sidebarCollapsed && <span className="flex-1 text-left">{section.label}</span>}
+                {!isCollapsed && <span className="flex-1 text-left">{section.label}</span>}
               </button>
             );
           }
@@ -264,16 +274,16 @@ export const Sidebar: React.FC = () => {
                     ? 'bg-white/8 text-white border border-white/10'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
                 }`}
-                title={sidebarCollapsed ? section.label : undefined}
+                title={isCollapsed ? section.label : undefined}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
-                  {!sidebarCollapsed && (
+                  {!isCollapsed && (
                     <span className="truncate text-left">{section.label}</span>
                   )}
                 </div>
 
-                {!sidebarCollapsed && (
+                {!isCollapsed && (
                   <div className="flex items-center gap-1.5 ml-2">
                     {section.badge && (
                       <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
@@ -289,7 +299,7 @@ export const Sidebar: React.FC = () => {
                 )}
               </button>
 
-              {!sidebarCollapsed && isExpanded && section.children && (
+              {!isCollapsed && isExpanded && section.children && (
                 <div className="pl-3 pr-1 py-1 space-y-0.5 border-l border-slate-800 ml-5 my-1">
                   {section.children.map(child => {
                     const isChildActive = currentRoute === child.route;
@@ -320,7 +330,7 @@ export const Sidebar: React.FC = () => {
         })}
       </div>
 
-      {!sidebarCollapsed ? (
+      {!isCollapsed ? (
         <div className="p-3 border-t border-[var(--cms-sidebar-border)]">
           <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -354,19 +364,19 @@ export const Sidebar: React.FC = () => {
         <div className={`fixed top-0 bottom-0 left-0 transition-all duration-300 z-30 ${
           sidebarCollapsed ? 'w-20' : 'w-64'
         }`}>
-          {sidebarContent}
+          {sidebarContent(sidebarCollapsed)}
         </div>
       </aside>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true" aria-label="Main navigation">
           <div
-            className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-[2px] transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10">
-            {sidebarContent}
+          <div className="relative w-[min(19rem,88vw)] h-full max-h-dvh shadow-2xl z-10">
+            {sidebarContent(false)}
           </div>
         </div>
       )}

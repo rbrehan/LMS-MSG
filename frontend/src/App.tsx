@@ -142,7 +142,7 @@ const MainLayout: React.FC = () => {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--cms-bg)] text-slate-500">
+      <div className="min-h-dvh w-full flex items-center justify-center bg-[var(--cms-bg)] text-slate-500 px-4">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 mx-auto rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
           <p className="text-sm font-semibold">Checking session...</p>
@@ -167,7 +167,7 @@ const MainLayout: React.FC = () => {
     currentUser?.role !== 'admin'
   ) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-slate-950 px-6 text-white">
+      <div className="min-h-dvh w-full flex items-center justify-center bg-slate-950 px-4 sm:px-6 text-white">
         <div className="max-w-lg text-center space-y-4">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-3xl">
             🛠️
@@ -334,12 +334,12 @@ const MainLayout: React.FC = () => {
   if (currentRoute.startsWith('superadmin')) {
     if (!canAccessSuperAdmin) {
       return (
-        <div className="flex h-screen w-full bg-[var(--cms-bg)] text-[var(--cms-text)] overflow-hidden antialiased font-sans transition-colors">
+        <div className="cms-app-shell flex h-dvh min-h-dvh w-full bg-[var(--cms-bg)] text-[var(--cms-text)] overflow-hidden antialiased font-sans transition-colors">
           <Sidebar />
-          <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+          <div className="cms-app-main flex-1 flex flex-col h-full min-h-0 overflow-hidden min-w-0">
             <TopHeader />
-            <main className="flex-1 overflow-y-auto custom-scrollbar">
-              <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 lg:py-7 pb-12">
+            <main className="cms-main-scroll flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar">
+              <div className="cms-content-shell max-w-[1440px] mx-auto w-full px-3 sm:px-6 xl:px-8 py-4 sm:py-6 lg:py-7 pb-10 sm:pb-12">
                 {currentUser?.role === 'student' ? <StudentHome /> : <Dashboard />}
               </div>
             </main>
@@ -357,14 +357,14 @@ const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[var(--cms-bg)] text-[var(--cms-text)] overflow-hidden antialiased font-sans transition-colors">
+    <div className="cms-app-shell flex h-dvh min-h-dvh w-full bg-[var(--cms-bg)] text-[var(--cms-text)] overflow-hidden antialiased font-sans transition-colors">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+      <div className="cms-app-main flex-1 flex flex-col h-full min-h-0 overflow-hidden min-w-0">
         <TopHeader />
 
-        <main className="flex-1 overflow-y-auto custom-scrollbar">
-          <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 lg:py-7 pb-12">
+        <main className="cms-main-scroll flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar">
+          <div className="cms-content-shell max-w-[1440px] mx-auto w-full px-3 sm:px-6 xl:px-8 py-4 sm:py-6 lg:py-7 pb-10 sm:pb-12">
             {renderCurrentPage()}
           </div>
         </main>

@@ -105,14 +105,15 @@ export const ClassListPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <PageHeader
         title="Classes & Sections Master"
         description="Manage academic classes, divisions, class teachers and classroom capacity."
         actions={
           <Button
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="h-4 w-4" />}
             onClick={openCreateModal}
+            className="w-full sm:w-auto"
           >
             Add New Class
           </Button>
@@ -121,20 +122,21 @@ export const ClassListPage: React.FC = () => {
 
       {classes.length === 0 ? (
         <EmptyState
-          icon={<School className="w-7 h-7" />}
+          icon={<School className="h-7 w-7" />}
           title="No Classes Registered Yet"
           description="Create your first academic class and assign its division."
           action={
             <Button
-              leftIcon={<Plus className="w-4 h-4" />}
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={openCreateModal}
+              className="w-full sm:w-auto"
             >
               Create First Class
             </Button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {classes.map(cls => {
             const percentage =
               cls.capacity > 0
@@ -148,93 +150,96 @@ export const ClassListPage: React.FC = () => {
             return (
               <div
                 key={cls.id}
-                className="cms-panel p-5 sm:p-6 space-y-4 hover:shadow-md transition-shadow"
+                className="cms-panel flex min-w-0 flex-col justify-between space-y-4 p-4 transition-shadow hover:shadow-md sm:p-5 lg:p-6"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
-                      {cls.grade}
-                    </span>
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="block truncate text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        {cls.grade}
+                      </span>
 
-                    <h3 className="text-base font-extrabold text-slate-800 mt-1">
-                      {cls.name}
-                    </h3>
+                      <h3 className="mt-1 truncate text-base font-extrabold text-slate-800 dark:text-slate-100">
+                        {cls.name}
+                      </h3>
 
-                    <span className="inline-flex mt-2 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold">
-                      Division {cls.section || cls.sections[0]}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                      <School className="w-5 h-5" />
+                      <span className="mt-2 inline-flex rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                        Division {cls.section || cls.sections[0]}
+                      </span>
                     </div>
 
-                    <button
-                      type="button"
-                      title="Edit class"
-                      onClick={() => openEditModal(cls)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:h-10 sm:w-10 dark:bg-blue-950/60 dark:text-blue-300">
+                        <School className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+
+                      <button
+                        type="button"
+                        title="Edit class"
+                        aria-label={`Edit ${cls.name}`}
+                        onClick={() => openEditModal(cls)}
+                        className="cursor-pointer rounded-lg p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-blue-400"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="shrink-0 text-slate-400">
+                        Class Teacher
+                      </span>
+                      <span className="truncate text-right font-bold text-slate-800 dark:text-slate-200">
+                        {cls.classTeacher || 'Not Assigned'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="shrink-0 text-slate-400">
+                        Room / Hall
+                      </span>
+                      <span className="truncate text-right font-semibold text-slate-700 dark:text-slate-300">
+                        {cls.roomNo || 'Not Assigned'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="shrink-0 text-slate-400">
+                        Division
+                      </span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
+                        {cls.section || cls.sections[0]}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-3 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-slate-400">
-                      Class Teacher
-                    </span>
-                    <span className="font-bold text-slate-800 text-right">
-                      {cls.classTeacher || 'Not Assigned'}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-2">
-                    <span className="text-slate-400">
-                      Room / Hall
-                    </span>
-                    <span className="font-semibold text-slate-700">
-                      {cls.roomNo || 'Not Assigned'}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">
-                      Division
-                    </span>
-                    <span className="font-bold text-slate-700">
-                      {cls.section || cls.sections[0]}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <span className="text-slate-400 text-[11px]">
+                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="block text-[11px] text-slate-400">
                         Enrolled Students
                       </span>
-                      <p className="font-bold text-slate-800 text-sm">
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                         {cls.totalStudents} / {cls.capacity}
                       </p>
                     </div>
 
                     <span
-                      className={`px-2 py-1 rounded-full text-[10px] font-bold ${
+                      className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
                         full
-                          ? 'bg-red-50 text-red-700'
-                          : 'bg-emerald-50 text-emerald-700'
+                          ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                       }`}
                     >
                       {full ? 'Full' : `${percentage}% Occupancy`}
                     </span>
                   </div>
 
-                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <div
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-full transition-all ${
                         full ? 'bg-red-500' : 'bg-emerald-500'
                       }`}
                       style={{
@@ -244,8 +249,7 @@ export const ClassListPage: React.FC = () => {
                   </div>
 
                   <p className="text-[10px] text-slate-400">
-                    {Math.max(0, cls.capacity - cls.totalStudents)}
-                    {' '}available seats
+                    {Math.max(0, cls.capacity - cls.totalStudents)} available seats
                   </p>
                 </div>
               </div>
@@ -267,7 +271,7 @@ export const ClassListPage: React.FC = () => {
         description="Configure the class, division, teacher and seating capacity."
         icon={<School className="h-5 w-5" />}
         footer={
-          <>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="secondary"
@@ -276,6 +280,7 @@ export const ClassListPage: React.FC = () => {
                 resetForm();
               }}
               disabled={saving}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -284,6 +289,7 @@ export const ClassListPage: React.FC = () => {
               type="submit"
               form="class-management-form"
               disabled={saving}
+              className="w-full sm:w-auto"
             >
               {saving
                 ? 'Saving...'
@@ -291,7 +297,7 @@ export const ClassListPage: React.FC = () => {
                   ? 'Save Changes'
                   : 'Create Class'}
             </Button>
-          </>
+          </div>
         }
       >
         <form
@@ -299,13 +305,9 @@ export const ClassListPage: React.FC = () => {
           onSubmit={handleSubmit}
           className="space-y-4 text-xs"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                
-                <label className="cms-label !mb-0">Class Name *</label>
-              </div>
-
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <label className="cms-label !mb-0">Class Name *</label>
               <Select
                 value={grade}
                 onChange={setGrade}
@@ -318,12 +320,8 @@ export const ClassListPage: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                
-                <label className="cms-label !mb-0">Division / Section *</label>
-              </div>
-
+            <div className="min-w-0 space-y-1.5">
+              <label className="cms-label !mb-0">Division / Section *</label>
               <Select
                 value={section}
                 onChange={setSection}
@@ -338,9 +336,7 @@ export const ClassListPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="cms-label">
-              Class Capacity *
-            </label>
+            <label className="cms-label">Class Capacity *</label>
 
             <input
               type="number"
@@ -349,50 +345,46 @@ export const ClassListPage: React.FC = () => {
               required
               value={capacity}
               onChange={e => setCapacity(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
 
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="mt-1 text-[10px] text-slate-400">
               Maximum number of students permitted in this division.
             </p>
           </div>
 
           <div>
-            <label className="cms-label">
-              Class Teacher
-            </label>
+            <label className="cms-label">Class Teacher</label>
 
             <input
               type="text"
               placeholder="Enter class teacher name"
               value={teacher}
               onChange={e => setTeacher(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="cms-label">
-              Room / Hall
-            </label>
+            <label className="cms-label">Room / Hall</label>
 
             <input
               type="text"
               placeholder="e.g. Block A - 101"
               value={room}
               onChange={e => setRoom(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
-          <div className="rounded-xl bg-blue-50 border border-blue-100 p-3">
-            <p className="font-bold text-blue-800">
+          <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-900/60 dark:bg-blue-950/40">
+            <p className="font-bold text-blue-800 dark:text-blue-200">
               Class Preview
             </p>
-            <p className="text-blue-700 mt-1">
+            <p className="mt-1 text-blue-700 dark:text-blue-300">
               {grade} - Division {section}
             </p>
-            <p className="text-blue-700 mt-1">
+            <p className="mt-1 text-blue-700 dark:text-blue-300">
               Capacity: {capacity} students
             </p>
           </div>
@@ -421,7 +413,7 @@ export const BatchManagementPage: React.FC = () => {
       grades: grades.trim() || 'All Classes',
       coordinator: coordinator.trim() || 'Lead Faculty',
       studentsCount: Number(studentsCount) || 0,
-      status: 'Active'
+      status: 'Active',
     });
     setShowAddModal(false);
     setShiftName('');
@@ -430,12 +422,16 @@ export const BatchManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <PageHeader
         title="Batch & Shift Management"
         description="Configure academic shifts, batch coordinators, timing schedules, and student allotments"
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setShowAddModal(true)}
+            className="w-full sm:w-auto"
+          >
             Add Academic Shift
           </Button>
         }
@@ -443,52 +439,74 @@ export const BatchManagementPage: React.FC = () => {
 
       {batches.length === 0 ? (
         <EmptyState
-          icon={<Clock className="w-7 h-7" />}
+          icon={<Clock className="h-7 w-7" />}
           title="No Academic Shifts Configured"
           description="Configure your real academic morning, day, or evening shifts."
           action={
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+            <Button
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setShowAddModal(true)}
+              className="w-full sm:w-auto"
+            >
               Create Academic Shift
             </Button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {batches.map(b => (
-            <div key={b.id} className="cms-panel p-5 sm:p-6 space-y-4 hover:shadow-md transition-shadow relative">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">{b.status}</span>
-                  <h3 className="text-base font-bold text-slate-800 mt-1">{b.name}</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {batches.map((b) => (
+            <div
+              key={b.id}
+              className="cms-panel relative flex min-w-0 flex-col justify-between space-y-4 p-4 transition-shadow hover:shadow-md sm:p-5 lg:p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {b.status}
+                  </span>
+                  <h3 className="mt-1.5 truncate text-base font-bold text-slate-800 dark:text-slate-100">
+                    {b.name}
+                  </h3>
                 </div>
-                <div className="flex items-center gap-1">
+
+                <div className="flex shrink-0 items-center gap-1">
                   <button
+                    type="button"
                     onClick={() => deleteBatch(b.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                     title="Delete Shift"
+                    aria-label={`Delete ${b.name}`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                  <Clock className="w-5 h-5 text-slate-400 ml-1" />
+                  <Clock className="ml-1 h-5 w-5 text-slate-400" />
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs text-slate-600">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Shift Timings:</span>
-                  <span className="font-bold text-slate-800">{b.timing}</span>
+              <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="shrink-0 text-slate-400">Shift Timings:</span>
+                  <span className="truncate text-right font-bold text-slate-800 dark:text-slate-100">
+                    {b.timing}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Coverage:</span>
-                  <span className="font-semibold text-slate-700">{b.grades}</span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="shrink-0 text-slate-400">Coverage:</span>
+                  <span className="truncate text-right font-semibold text-slate-700 dark:text-slate-200">
+                    {b.grades}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Coordinator:</span>
-                  <span className="font-bold text-blue-600">{b.coordinator}</span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="shrink-0 text-slate-400">Coordinator:</span>
+                  <span className="truncate text-right font-bold text-blue-600 dark:text-blue-400">
+                    {b.coordinator}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Student Strength:</span>
-                  <span className="font-extrabold text-slate-900">{b.studentsCount} Students</span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="shrink-0 text-slate-400">Student Strength:</span>
+                  <span className="shrink-0 font-extrabold text-slate-900 dark:text-white">
+                    {b.studentsCount} Students
+                  </span>
                 </div>
               </div>
             </div>
@@ -504,17 +522,30 @@ export const BatchManagementPage: React.FC = () => {
         description="Configure timing, grades, and shift coordinator"
         icon={<Clock className="h-5 w-5" />}
         footer={
-          <>
-            <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowAddModal(false)}
+              className="w-full sm:w-auto"
+            >
               Cancel
             </Button>
-            <Button type="submit" form="add-batch-modal-form">
+            <Button
+              type="submit"
+              form="add-batch-modal-form"
+              className="w-full sm:w-auto"
+            >
               Save Shift
             </Button>
-          </>
+          </div>
         }
       >
-        <form id="add-batch-modal-form" onSubmit={handleCreateBatch} className="space-y-3 text-xs">
+        <form
+          id="add-batch-modal-form"
+          onSubmit={handleCreateBatch}
+          className="space-y-3 text-xs"
+        >
           <div>
             <label className="cms-label">Shift / batch name</label>
             <input
@@ -523,7 +554,7 @@ export const BatchManagementPage: React.FC = () => {
               value={shiftName}
               onChange={(e) => setShiftName(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
@@ -533,7 +564,7 @@ export const BatchManagementPage: React.FC = () => {
               placeholder="e.g. 08:00 AM - 01:30 PM"
               value={timing}
               onChange={(e) => setTiming(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
@@ -543,7 +574,7 @@ export const BatchManagementPage: React.FC = () => {
               placeholder="e.g. Nursery to Class 5"
               value={grades}
               onChange={(e) => setGrades(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
@@ -553,17 +584,18 @@ export const BatchManagementPage: React.FC = () => {
               placeholder="e.g. Mrs. Suman Rao"
               value={coordinator}
               onChange={(e) => setCoordinator(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
             <label className="cms-label">Enrolled strength (optional)</label>
             <input
               type="number"
+              min={0}
               placeholder="0"
               value={studentsCount || ''}
               onChange={(e) => setStudentsCount(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
         </form>
@@ -571,7 +603,6 @@ export const BatchManagementPage: React.FC = () => {
     </div>
   );
 };
-
 
 export const SubjectsPage: React.FC = () => {
   const {
@@ -700,42 +731,42 @@ export const SubjectsPage: React.FC = () => {
   };
 
   const inputClass =
-    'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+    'w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
   return (
-    <div className="space-y-6">
-
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <PageHeader
         title="Academic Subjects Catalog"
         description="Manage subjects, class allocations, assigned teachers and weekly teaching periods."
         actions={
           <Button
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="h-4 w-4" />}
             onClick={openAddModal}
+            className="w-full sm:w-auto"
           >
             Add New Subject
           </Button>
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="cms-panel p-4">
-          <p className="text-xs text-slate-500">Total Subjects</p>
-          <p className="text-2xl font-bold text-slate-800">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="cms-panel min-w-0 p-4 sm:p-5">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Total Subjects</p>
+          <p className="mt-1 text-2xl font-bold text-slate-800 dark:text-white">
             {subjects.length}
           </p>
         </div>
 
-        <div className="cms-panel p-4">
-          <p className="text-xs text-slate-500">Active Classes</p>
-          <p className="text-2xl font-bold text-blue-600">
+        <div className="cms-panel min-w-0 p-4 sm:p-5">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Active Classes</p>
+          <p className="mt-1 text-2xl font-bold text-blue-600 dark:text-blue-400">
             {new Set(subjects.map(s => s.classes)).size}
           </p>
         </div>
 
-        <div className="cms-panel p-4">
-          <p className="text-xs text-slate-500">Assigned Teachers</p>
-          <p className="text-2xl font-bold text-emerald-600">
+        <div className="cms-panel min-w-0 p-4 sm:p-5">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Assigned Teachers</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
             {new Set(subjects.map(s => s.leadTeacher)).size}
           </p>
         </div>
@@ -743,13 +774,14 @@ export const SubjectsPage: React.FC = () => {
 
       {subjects.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="w-7 h-7" />}
+          icon={<BookOpen className="h-7 w-7" />}
           title="No Subjects Configured Yet"
           description="Add subjects to build your institution's academic curriculum."
           action={
             <Button
-              leftIcon={<Plus className="w-4 h-4" />}
+              leftIcon={<Plus className="h-4 w-4" />}
               onClick={openAddModal}
+              className="w-full sm:w-auto"
             >
               Add First Subject
             </Button>
@@ -758,16 +790,16 @@ export const SubjectsPage: React.FC = () => {
       ) : (
         <div className="cms-panel overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[850px]">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider dark:bg-slate-800">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                 <tr>
-                  <th className="py-4 px-4">Sr. No.</th>
-                  <th className="py-4 px-4">Subject Name</th>
-                  <th className="py-4 px-4">Subject Code</th>
-                  <th className="py-4 px-4">Class</th>
-                  <th className="py-4 px-4">Teacher Name</th>
-                  <th className="py-4 px-4">Periods / Week</th>
-                  <th className="py-4 px-4 text-center">Actions</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Sr. No.</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Subject Name</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Subject Code</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Class</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Teacher Name</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Periods / Week</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 text-center">Actions</th>
                 </tr>
               </thead>
 
@@ -777,59 +809,61 @@ export const SubjectsPage: React.FC = () => {
                     key={subject.id}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
                   >
-                    <td className="py-4 px-4 font-semibold text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-500 dark:text-slate-400">
                       {index + 1}
                     </td>
 
-                    <td className="py-4 px-4">
+                    <td className="whitespace-nowrap px-4 py-3.5">
                       <span className="font-bold text-slate-800 dark:text-white">
                         {subject.name}
                       </span>
                     </td>
 
-                    <td className="py-4 px-4">
-                      <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-mono font-bold">
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <span className="rounded-lg bg-blue-50 px-2 py-1 font-mono font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                         {subject.code}
                       </span>
                     </td>
 
-                    <td className="py-4 px-4">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {subject.classes || '—'}
                       </span>
                     </td>
 
-                    <td className="py-4 px-4 font-semibold text-slate-700 dark:text-slate-200">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-700 dark:text-slate-200">
                       {subject.leadTeacher || 'Not Assigned'}
                     </td>
 
-                    <td className="py-4 px-4">
-                      <span className="font-bold text-blue-600">
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <span className="font-bold text-blue-600 dark:text-blue-400">
                         {subject.periodsPerWeek}
                       </span>
-                      <span className="text-slate-400 ml-1">
+                      <span className="ml-1 text-slate-400">
                         periods
                       </span>
                     </td>
 
-                    <td className="py-4 px-4">
+                    <td className="whitespace-nowrap px-4 py-3.5">
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
                           onClick={() => openEditModal(subject)}
                           title="Edit Subject"
-                          className="p-2 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors"
+                          aria-label={`Edit ${subject.name}`}
+                          className="cursor-pointer rounded-lg bg-blue-50 p-2 text-blue-600 transition-colors hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60"
                         >
-                          <Pencil className="w-4 h-4" />
+                          <Pencil className="h-4 w-4" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setDeleteId(subject.id)}
                           title="Delete Subject"
-                          className="p-2 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
+                          aria-label={`Delete ${subject.name}`}
+                          className="cursor-pointer rounded-lg bg-rose-50 p-2 text-rose-600 transition-colors hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -842,7 +876,6 @@ export const SubjectsPage: React.FC = () => {
       )}
 
       {/* ADD / EDIT SUBJECT MODAL */}
-
       <Modal
         open={showModal}
         onClose={closeModal}
@@ -855,12 +888,13 @@ export const SubjectsPage: React.FC = () => {
         }
         icon={<BookOpen className="h-5 w-5" />}
         footer={
-          <>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="secondary"
               onClick={closeModal}
               disabled={saving}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -869,6 +903,7 @@ export const SubjectsPage: React.FC = () => {
               type="submit"
               form="subject-management-form"
               disabled={saving}
+              className="w-full sm:w-auto"
             >
               {saving
                 ? 'Saving...'
@@ -876,7 +911,7 @@ export const SubjectsPage: React.FC = () => {
                   ? 'Update Subject'
                   : 'Save Subject'}
             </Button>
-          </>
+          </div>
         }
       >
         <form
@@ -884,44 +919,61 @@ export const SubjectsPage: React.FC = () => {
           onSubmit={handleSave}
           className="space-y-4 text-xs"
         >
-          <div>
-            <label className="cms-label">Subject Name *</label>
-            <input
-              className={inputClass}
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Mathematics"
-              required
-              maxLength={160}
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="cms-label">Subject Name *</label>
+              <input
+                className={inputClass}
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="e.g. Mathematics"
+                required
+                maxLength={160}
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Subject Code *</label>
+              <input
+                className={inputClass}
+                value={code}
+                onChange={e => setCode(e.target.value.toUpperCase())}
+                placeholder="e.g. MTH-101"
+                required
+                maxLength={80}
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="cms-label">Subject Code *</label>
-            <input
-              className={inputClass}
-              value={code}
-              onChange={e => setCode(e.target.value.toUpperCase())}
-              placeholder="e.g. MTH-101"
-              required
-              maxLength={80}
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="cms-label">Class *</label>
+              <select
+                className={inputClass}
+                value={className}
+                onChange={e => setClassName(e.target.value)}
+                required
+              >
+                {classOptions.map(cls => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div>
-            <label className="cms-label">Class *</label>
-            <select
-              className={inputClass}
-              value={className}
-              onChange={e => setClassName(e.target.value)}
-              required
-            >
-              {classOptions.map(cls => (
-                <option key={cls} value={cls}>
-                  {cls}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label className="cms-label">Periods Per Week *</label>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={periods}
+                onChange={e => setPeriods(Number(e.target.value))}
+                className={inputClass}
+                required
+              />
+            </div>
           </div>
 
           <div>
@@ -942,23 +994,10 @@ export const SubjectsPage: React.FC = () => {
             </select>
 
             {teachers.length === 0 && (
-              <p className="mt-2 text-amber-600">
+              <p className="mt-2 text-amber-600 dark:text-amber-400">
                 No active teacher accounts found. Register or activate a teacher first.
               </p>
             )}
-          </div>
-
-          <div>
-            <label className="cms-label">Periods Per Week *</label>
-            <input
-              type="number"
-              min={1}
-              max={60}
-              value={periods}
-              onChange={e => setPeriods(Number(e.target.value))}
-              className={inputClass}
-              required
-            />
           </div>
 
           <div>
@@ -974,7 +1013,6 @@ export const SubjectsPage: React.FC = () => {
       </Modal>
 
       {/* STYLED DELETE CONFIRMATION */}
-
       <Modal
         open={Boolean(deleteId)}
         onClose={() => !deleting && setDeleteId(null)}
@@ -983,12 +1021,13 @@ export const SubjectsPage: React.FC = () => {
         description="Please confirm this action before proceeding."
         icon={<Trash2 className="h-5 w-5 text-rose-600" />}
         footer={
-          <>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="secondary"
               onClick={() => setDeleteId(null)}
               disabled={deleting}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -997,27 +1036,27 @@ export const SubjectsPage: React.FC = () => {
               type="button"
               onClick={handleDelete}
               disabled={deleting}
-              className="bg-rose-600 hover:bg-rose-700"
+              className="w-full bg-rose-600 hover:bg-rose-700 sm:w-auto"
             >
               {deleting ? 'Deleting...' : 'Yes, Delete'}
             </Button>
-          </>
+          </div>
         }
       >
-        <div className="rounded-xl border border-rose-100 bg-rose-50 p-4 space-y-2">
-          <p className="text-xs text-rose-700">
+        <div className="space-y-2 rounded-xl border border-rose-100 bg-rose-50 p-4 dark:border-rose-900/60 dark:bg-rose-950/40">
+          <p className="text-xs text-rose-700 dark:text-rose-300">
             You are about to remove this subject from the active curriculum:
           </p>
 
-          <p className="font-bold text-slate-800">
+          <p className="font-bold text-slate-800 dark:text-white">
             {selectedSubject?.name || 'Selected subject'}
           </p>
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {selectedSubject?.code}
           </p>
 
-          <p className="text-xs text-rose-600">
+          <p className="text-xs text-rose-600 dark:text-rose-400">
             This subject will be archived and removed from the active subject list.
           </p>
         </div>
@@ -1048,7 +1087,7 @@ export const TeacherAssignmentPage: React.FC = () => {
         assignedClass: assignedClass.trim() || 'Class 1 A',
         subject: subject.trim() || 'General Studies',
         weeklyLoad: weeklyLoad.trim() || '20 Periods',
-        status: 'Optimal'
+        status: 'Optimal',
       });
       setShowAddModal(false);
       setTeacher('');
@@ -1061,12 +1100,16 @@ export const TeacherAssignmentPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <PageHeader
         title="Teacher & Class Assignments"
         description="Mapping subject educators to designated classrooms with workload balance indicators"
         actions={
-          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setShowAddModal(true)}
+            className="w-full sm:w-auto"
+          >
             Assign Teacher
           </Button>
         }
@@ -1074,124 +1117,176 @@ export const TeacherAssignmentPage: React.FC = () => {
 
       {teacherAssignments.length === 0 ? (
         <EmptyState
-          icon={<UserCheck className="w-7 h-7" />}
+          icon={<UserCheck className="h-7 w-7" />}
           title="No Teacher Assignments Found"
           description="Assign educators to classes and subjects to build workload allotments."
           action={
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowAddModal(true)}>
+            <Button
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setShowAddModal(true)}
+              className="w-full sm:w-auto"
+            >
               Create Assignment
             </Button>
           }
         />
       ) : (
         <div className="cms-panel overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">Faculty Member</th>
-                <th className="py-3.5 px-3">Designation</th>
-                <th className="py-3.5 px-3">Class & Section</th>
-                <th className="py-3.5 px-3">Subjects</th>
-                <th className="py-3.5 px-3">Weekly Load</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {teacherAssignments.map((a) => (
-                <tr key={a.id} className="hover:bg-slate-50/70">
-                  <td className="py-3.5 px-4 font-bold text-slate-800">{a.teacher}</td>
-                  <td className="py-3.5 px-3 text-slate-500">{a.role}</td>
-                  <td className="py-3.5 px-3"><span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold">{a.assignedClass}</span></td>
-                  <td className="py-3.5 px-3 font-medium text-slate-700">{a.subject}</td>
-                  <td className="py-3.5 px-3 font-semibold text-slate-800">{a.weeklyLoad}</td>
-                  <td className="py-3.5 px-4">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'High Load' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
-                      }`}>
-                      {a.status}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      onClick={() => void deleteTeacherAssignment(a.id).catch(() => undefined)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete Assignment"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                <tr>
+                  <th className="whitespace-nowrap px-4 py-3.5">Faculty Member</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Designation</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Class &amp; Section</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Subjects</th>
+                  <th className="whitespace-nowrap px-3 py-3.5">Weekly Load</th>
+                  <th className="whitespace-nowrap px-4 py-3.5">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {teacherAssignments.map((a) => (
+                  <tr key={a.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-slate-800 dark:text-white">
+                      {a.teacher}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-slate-500 dark:text-slate-400">
+                      {a.role}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5">
+                      <span className="rounded bg-blue-50 px-2 py-0.5 font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                        {a.assignedClass}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 font-medium text-slate-700 dark:text-slate-200">
+                      {a.subject}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 font-semibold text-slate-800 dark:text-slate-100">
+                      {a.weeklyLoad}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          a.status === 'High Load'
+                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        }`}
+                      >
+                        {a.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void deleteTeacherAssignment(a.id).catch(() => undefined)}
+                        className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        title="Delete Assignment"
+                        aria-label={`Delete assignment for ${a.teacher}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="cms-panel p-6 max-w-md w-full space-y-4">
-            <h3 className="text-base font-bold text-slate-800">Assign Teacher to Class</h3>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="assign-teacher-modal-title"
+        >
+          <div className="cms-panel max-h-[90dvh] w-full max-w-md overflow-y-auto space-y-4 p-4 sm:p-6">
+            <h3
+              id="assign-teacher-modal-title"
+              className="text-base font-bold text-slate-800 dark:text-white"
+            >
+              Assign Teacher to Class
+            </h3>
             <form onSubmit={handleCreateAssignment} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Teacher / Faculty Name</label>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Teacher / Faculty Name
+                </label>
                 <input
                   type="text"
                   placeholder="e.g. Mrs. Sunita Dixit"
                   value={teacher}
                   onChange={(e) => setTeacher(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                  className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Role / Designation</label>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    Role / Designation
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Senior Faculty"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Assigned Class</label>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    Assigned Class
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Class 5 A"
                     value={assignedClass}
                     onChange={(e) => setAssignedClass(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Subject(s)</label>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    Subject(s)
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Mathematics"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Weekly Load</label>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    Weekly Load
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. 24 Periods"
                     value={weeklyLoad}
                     onChange={(e) => setWeeklyLoad(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
+                    className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="secondary" onClick={() => setShowAddModal(false)}>
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setShowAddModal(false)}
+                  className="w-full sm:w-auto"
+                >
                   Cancel
                 </Button>
-                <Button type="submit" loading={saving}>Assign Faculty</Button>
+                <Button type="submit" loading={saving} className="w-full sm:w-auto">
+                  Assign Faculty
+                </Button>
               </div>
             </form>
           </div>
@@ -1252,7 +1347,6 @@ function resolvePeriodsForClass(
   configs: TimetablePeriodConfig[],
   classId?: string,
 ): TimetablePeriodSlot[] {
-
   const savedConfig = configs.find(row =>
     classId
       ? row.classId === classId
@@ -1292,7 +1386,10 @@ export const TimetablePage: React.FC = () => {
   const [draftPeriods, setDraftPeriods] = useState<TimetablePeriodSlot[]>([]);
   const [savingPeriods, setSavingPeriods] = useState(false);
 
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const days = useMemo(
+    () => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    [],
+  );
 
   const selectedClassMeta = classes.find(
     item => item.name === selectedClass
@@ -1479,20 +1576,30 @@ export const TimetablePage: React.FC = () => {
 
   const periodLabel = (index: number) => periods[index]?.name || `Period ${index + 1}`;
   const field =
-    'w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+    'w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
   return (
-    <div className="cms-page space-y-5">
+    <div className="cms-page min-w-0 space-y-4 sm:space-y-5">
       <PageHeader
         eyebrow="Classes"
         title="Weekly Class Timetable"
         description="Plan the week by period — customize times per class, then click any slot to assign a subject"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowAddClass(true)}>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <Button
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setShowAddClass(true)}
+              className="w-full sm:w-auto"
+            >
               Add Class
             </Button>
-            <Button leftIcon={<Settings2 className="h-4 w-4" />} variant="secondary" onClick={openPeriodsEditor} disabled={!selectedClass}>
+            <Button
+              leftIcon={<Settings2 className="h-4 w-4" />}
+              variant="secondary"
+              onClick={openPeriodsEditor}
+              disabled={!selectedClass}
+              className="w-full sm:w-auto"
+            >
               Customize periods
             </Button>
             {classes.length > 0 ? (
@@ -1507,7 +1614,7 @@ export const TimetablePage: React.FC = () => {
                   }
                 }}
                 size="sm"
-                className="w-48"
+                className="w-full sm:w-48"
                 options={classes.map(item => ({
                   value: item.id,
                   label: item.name
@@ -1520,18 +1627,22 @@ export const TimetablePage: React.FC = () => {
 
       {classes.length === 0 ? (
         <EmptyState
-          icon={<School className="w-7 h-7" />}
+          icon={<School className="h-7 w-7" />}
           title="No classes yet"
           description="Add a class first. It will appear in the timetable dropdown so you can set that class's weekly schedule."
           action={
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setShowAddClass(true)}>
+            <Button
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setShowAddClass(true)}
+              className="w-full sm:w-auto"
+            >
               Add Class
             </Button>
           }
         />
       ) : (
-        <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               {
                 label: 'Active class',
@@ -1562,8 +1673,8 @@ export const TimetablePage: React.FC = () => {
                 tone: 'from-indigo-600 to-violet-500',
               },
             ].map((card) => (
-              <div key={card.label} className="cms-panel overflow-hidden">
-                <div className="flex items-start gap-3 p-4">
+              <div key={card.label} className="cms-panel min-w-0 overflow-hidden">
+                <div className="flex items-start gap-3 p-3.5 sm:p-4">
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${card.tone} text-white shadow-md`}
                   >
@@ -1581,10 +1692,10 @@ export const TimetablePage: React.FC = () => {
             ))}
           </div>
 
-          <section className="cms-panel overflow-hidden">
+          <section className="cms-panel min-w-0 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
                   {selectedClass} · Weekly grid
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1592,16 +1703,16 @@ export const TimetablePage: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold sm:gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                     Free
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-blue-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
                     Subject
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                     <Coffee className="h-3 w-3" />
                     Recess
                   </span>
@@ -1613,20 +1724,20 @@ export const TimetablePage: React.FC = () => {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] border-collapse text-left">
+              <table className="w-full min-w-[820px] border-collapse text-left">
                 <thead>
                   <tr className="bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_55%,#2563eb_100%)] text-white">
-                    <th className="sticky left-0 z-20 w-32 bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_100%)] px-3 py-3.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300">
+                    <th className="sticky left-0 z-20 w-24 bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_100%)] px-2.5 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300 sm:w-32 sm:px-3 sm:py-3.5">
                       Day
                     </th>
                     {periods.map((period) => (
                       <th
                         key={period.id}
-                        className={`min-w-[7.5rem] px-2 py-3 text-center ${period.kind === 'break' ? 'bg-amber-500/20' : ''
+                        className={`min-w-[6.5rem] px-2 py-2.5 text-center sm:min-w-[7.5rem] sm:py-3 ${period.kind === 'break' ? 'bg-amber-500/20' : ''
                           }`}
                       >
                         <div className="text-[11px] font-bold tracking-wide">{period.short}</div>
-                        <div className="mt-0.5 text-[10px] font-medium text-white/70">
+                        <div className="mt-0.5 whitespace-nowrap text-[9px] font-medium text-white/75 sm:text-[10px]">
                           {formatPeriodTime(period.startTime, period.endTime)}
                         </div>
                       </th>
@@ -1636,8 +1747,8 @@ export const TimetablePage: React.FC = () => {
                 <tbody>
                   {days.map((day, dayIndex) => (
                     <tr key={day} className={dayIndex % 2 === 0 ? 'bg-white dark:bg-slate-950' : 'bg-slate-50/60 dark:bg-slate-900/40'}>
-                      <td className="sticky left-0 z-10 border-r border-slate-100 bg-inherit px-3 py-2.5 dark:border-slate-800">
-                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100">{day}</div>
+                      <td className="sticky left-0 z-10 border-r border-slate-100 bg-inherit px-2.5 py-2 dark:border-slate-800 sm:px-3 sm:py-2.5">
+                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100">{day.slice(0, 3)}<span className="hidden sm:inline">{day.slice(3)}</span></div>
                         <div className="text-[10px] font-medium text-slate-400">Day {dayIndex + 1}</div>
                       </td>
                       {periods.map((period, idx) => {
@@ -1648,8 +1759,8 @@ export const TimetablePage: React.FC = () => {
                         if (isBreak) {
                           return (
                             <td key={`${day}-${period.id}`} className="border-r border-slate-100 p-1.5 last:border-r-0 dark:border-slate-800">
-                              <div className="flex h-[4.25rem] flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-50 to-orange-50 text-amber-700 ring-1 ring-amber-100/80 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-300 dark:ring-amber-900/40">
-                                <Coffee className="mb-1 h-3.5 w-3.5" />
+                              <div className="flex h-14 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-50 to-orange-50 text-amber-700 ring-1 ring-amber-100/80 sm:h-[4.25rem] dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-300 dark:ring-amber-900/40">
+                                <Coffee className="mb-0.5 h-3.5 w-3.5 sm:mb-1" />
                                 <span className="text-[10px] font-bold uppercase tracking-wide">{period.short}</span>
                               </div>
                             </td>
@@ -1662,14 +1773,14 @@ export const TimetablePage: React.FC = () => {
                               type="button"
                               onClick={() => openCellEdit(day, idx)}
                               title="Click to edit period"
-                              className={`group flex h-[4.25rem] w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-2 text-center transition ${isFree
+                              className={`group flex h-14 w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-2 text-center transition sm:h-[4.25rem] ${isFree
                                 ? 'border border-dashed border-slate-200 bg-white text-slate-400 hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-950'
-                                : `ring-1 ${subjectChipClass(subject)} hover:brightness-[0.98] hover:shadow-sm`
+                                : `ring-1 ${subjectChipClass(subject)} hover:shadow-sm hover:brightness-[0.98]`
                                 }`}
                             >
                               {isFree ? (
                                 <>
-                                  <Plus className="mb-1 h-3.5 w-3.5 opacity-60 transition group-hover:opacity-100" />
+                                  <Plus className="mb-0.5 h-3.5 w-3.5 opacity-60 transition group-hover:opacity-100 sm:mb-1" />
                                   <span className="text-[10px] font-semibold">Free</span>
                                 </>
                               ) : (
@@ -1702,14 +1813,14 @@ export const TimetablePage: React.FC = () => {
         description="This class is saved in this browser and listed in the timetable dropdown"
         icon={<School className="h-5 w-5" />}
         footer={
-          <>
-            <Button type="button" variant="secondary" onClick={() => setShowAddClass(false)}>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setShowAddClass(false)} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button type="submit" form="timetable-add-class-form">
+            <Button type="submit" form="timetable-add-class-form" className="w-full sm:w-auto">
               Create class
             </Button>
-          </>
+          </div>
         }
       >
         <form id="timetable-add-class-form" onSubmit={handleCreateClass} className="space-y-3 text-xs">
@@ -1761,14 +1872,14 @@ export const TimetablePage: React.FC = () => {
         }
         icon={<Pencil className="h-5 w-5" />}
         footer={
-          <>
-            <Button type="button" variant="secondary" disabled={saving} onClick={() => setEditingCell(null)}>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => setEditingCell(null)} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button type="submit" form="timetable-cell-form" loading={saving}>
+            <Button type="submit" form="timetable-cell-form" loading={saving} className="w-full sm:w-auto">
               Save period
             </Button>
-          </>
+          </div>
         }
       >
         <form id="timetable-cell-form" onSubmit={handleSaveCell} className="space-y-4">
@@ -1797,14 +1908,14 @@ export const TimetablePage: React.FC = () => {
         description={`${selectedClass} — set labels, start/end times, and recess columns`}
         icon={<Settings2 className="h-5 w-5" />}
         footer={
-          <>
-            <Button type="button" variant="secondary" disabled={savingPeriods} onClick={() => setPeriodsOpen(false)}>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" disabled={savingPeriods} onClick={() => setPeriodsOpen(false)} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button type="submit" form="timetable-periods-form" loading={savingPeriods}>
+            <Button type="submit" form="timetable-periods-form" loading={savingPeriods} className="w-full sm:w-auto">
               Save periods
             </Button>
-          </>
+          </div>
         }
       >
         <form id="timetable-periods-form" onSubmit={handleSavePeriods} className="space-y-4">
@@ -1812,7 +1923,7 @@ export const TimetablePage: React.FC = () => {
             {draftPeriods.map((slot, index) => (
               <div
                 key={slot.id}
-                className={`grid gap-3 rounded-2xl border p-3 sm:grid-cols-[4.5rem_1fr_1fr_7rem_7rem_auto] sm:items-end ${slot.kind === 'break'
+                className={`grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-[4.5rem_1fr_1fr_7.5rem_7.5rem_auto] lg:items-end ${slot.kind === 'break'
                   ? 'border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20'
                   : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-900/40'
                   }`}
@@ -1864,13 +1975,14 @@ export const TimetablePage: React.FC = () => {
                     onChange={(e) => updateDraft(index, { endTime: e.target.value })}
                   />
                 </div>
-                <div className="flex items-center justify-end pb-0.5">
+                <div className="flex items-center justify-end lg:pb-0.5">
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                     onClick={() => removeDraftPeriod(index)}
+                    className="w-full lg:w-auto"
                   >
                     Remove
                   </Button>
@@ -1879,17 +1991,18 @@ export const TimetablePage: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => addDraftPeriod('teaching')}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button type="button" variant="secondary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => addDraftPeriod('teaching')} className="w-full sm:w-auto">
               Add period
             </Button>
-            <Button type="button" variant="secondary" leftIcon={<Coffee className="h-4 w-4" />} onClick={() => addDraftPeriod('break')}>
+            <Button type="button" variant="secondary" leftIcon={<Coffee className="h-4 w-4" />} onClick={() => addDraftPeriod('break')} className="w-full sm:w-auto">
               Add recess
             </Button>
             <Button
               type="button"
               variant="secondary"
               onClick={() => setDraftPeriods(DEFAULT_PERIODS.map((slot) => ({ ...slot })))}
+              className="w-full sm:w-auto"
             >
               Reset defaults
             </Button>
@@ -1899,4 +2012,3 @@ export const TimetablePage: React.FC = () => {
     </div>
   );
 };
-

@@ -8,9 +8,9 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const paddingClasses = {
   none: '',
-  sm: 'p-4',
-  md: 'p-5 sm:p-6',
-  lg: 'p-6 sm:p-7',
+  sm: 'p-3 sm:p-4',
+  md: 'p-4 sm:p-5 lg:p-6',
+  lg: 'p-5 sm:p-6 lg:p-7',
 };
 
 export function Card({
@@ -23,7 +23,7 @@ export function Card({
   return (
     <div
       {...props}
-      className={`cms-panel ${paddingClasses[padding]} ${hover ? 'cms-panel-hover cursor-pointer' : ''} ${className}`}
+      className={`cms-panel w-full min-w-0 overflow-hidden ${paddingClasses[padding]} ${hover ? 'cms-panel-hover cursor-pointer' : ''} ${className}`}
     >
       {children}
     </div>

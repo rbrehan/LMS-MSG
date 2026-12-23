@@ -11,7 +11,7 @@ const CLASS_LEVELS = [
 ];
 
 const field =
-  'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20';
+  'w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
 function audienceLabel(item: AssignmentItem) {
   if (item.audience === 'students') {
@@ -178,13 +178,17 @@ export function AssignmentsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <PageHeader
         eyebrow="Student performance"
         title="Assignments"
         description="Give one task to a whole class, or a different task to chosen students. Students upload a PDF. You enter the grade."
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setOpen(true)}
+            className="w-full sm:w-auto"
+          >
             New assignment
           </Button>
         }
@@ -198,20 +202,20 @@ export function AssignmentsPage() {
           action={<Button onClick={() => setOpen(true)}>New assignment</Button>}
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <div className="cms-panel overflow-hidden">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">
+            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Assignment submissions
                 </h3>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   Track submissions and verify student work.
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+                <div className="min-w-0">
                   <label className="cms-label">Class filter</label>
                   <select
                     className={field}
@@ -227,7 +231,7 @@ export function AssignmentsPage() {
                   </select>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="cms-label">Assignment filter</label>
                   <select
                     className={field}
@@ -250,62 +254,62 @@ export function AssignmentsPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1330px] text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                   <tr>
-                    <th className="px-4 py-3">Sr. No.</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Roll No.</th>
-                    <th className="px-4 py-3">Class</th>
-                    <th className="px-4 py-3">Assignment</th>
-                    <th className="px-4 py-3">Due date</th>
-                    <th className="px-4 py-3">Uploaded PDF</th>
-                    <th className="px-4 py-3">Submitted at</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Marks</th>
-                    <th className="px-6 py-5">Insert mark</th>
-                    <th className="px-4 py-3">Remark</th>
-                    <th className="px-4 py-3">Action</th>
+                    <th className="whitespace-nowrap px-4 py-3">Sr. No.</th>
+                    <th className="whitespace-nowrap px-4 py-3">Student</th>
+                    <th className="whitespace-nowrap px-4 py-3">Roll No.</th>
+                    <th className="whitespace-nowrap px-4 py-3">Class</th>
+                    <th className="whitespace-nowrap px-4 py-3">Assignment</th>
+                    <th className="whitespace-nowrap px-4 py-3">Due date</th>
+                    <th className="whitespace-nowrap px-4 py-3">Uploaded PDF</th>
+                    <th className="whitespace-nowrap px-4 py-3">Submitted at</th>
+                    <th className="whitespace-nowrap px-4 py-3">Status</th>
+                    <th className="whitespace-nowrap px-4 py-3">Marks</th>
+                    <th className="whitespace-nowrap px-4 py-3">Insert mark</th>
+                    <th className="whitespace-nowrap px-4 py-3">Remark</th>
+                    <th className="whitespace-nowrap px-4 py-3">Action</th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {paginatedAssignmentRows.map((row, index) => {
                     const submission = row.submission;
                     const assignment = row.assignment;
 
                     return (
-                      <tr key={row.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-semibold text-slate-500">
+                      <tr key={row.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-500 dark:text-slate-400">
                           {(assignmentPage - 1) * PAGE_SIZE + index + 1}
                         </td>
 
-                        <td className="px-4 py-3 font-bold text-slate-800">
+                        <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-800 dark:text-white">
                           {row.student.name}
                         </td>
 
-                        <td className="px-4 py-3 text-slate-600">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
                           {row.student.rollNo || '—'}
                         </td>
 
-                        <td className="px-4 py-3 text-slate-600">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
                           {row.student.className}
                         </td>
 
-                        <td className="px-4 py-3 font-semibold text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700 dark:text-slate-200">
                           {assignment.title}
                         </td>
 
-                        <td className="px-4 py-3 text-slate-500">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500 dark:text-slate-400">
                           {assignment.dueDate || '—'}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {submission?.fileData ? (
                             <a
                               href={submission.fileData}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-bold text-blue-600 hover:underline"
+                              className="font-bold text-blue-600 hover:underline dark:text-blue-400"
                             >
                               {submission.fileName || 'Open PDF'}
                             </a>
@@ -314,33 +318,33 @@ export function AssignmentsPage() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3 text-slate-500">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500 dark:text-slate-400">
                           {submission?.submittedAt
                             ? new Date(submission.submittedAt).toLocaleString()
                             : '—'}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
                               row.status === 'Verified'
-                                ? 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                                 : row.status === 'Submitted'
-                                  ? 'bg-blue-50 text-blue-700'
-                                  : 'bg-amber-50 text-amber-700'
+                                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                             }`}
                           >
                             {row.status}
                           </span>
                         </td>
 
-                        <td className="px-4 py-3 font-bold text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-700 dark:text-slate-200">
                           {submission?.marks != null
                             ? `${submission.marks}/${assignment.maxMarks}`
                             : '—'}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {submission ? (
                             <input
                               type="number"
@@ -369,7 +373,7 @@ export function AssignmentsPage() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {submission ? (
                             <input
                               placeholder="Remark for the student"
@@ -395,7 +399,7 @@ export function AssignmentsPage() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {submission ? (
                             <Button
                               size="sm"
@@ -424,15 +428,15 @@ export function AssignmentsPage() {
               </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-              <p className="text-[11px] text-slate-500">
+            <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Showing {filteredAssignmentRows.length === 0 ? 0 : (assignmentPage - 1) * PAGE_SIZE + 1}
                 {' '}to{' '}
                 {Math.min(assignmentPage * PAGE_SIZE, filteredAssignmentRows.length)}
                 {' '}of {filteredAssignmentRows.length} records
               </p>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
@@ -442,7 +446,7 @@ export function AssignmentsPage() {
                   Previous
                 </Button>
 
-                <span className="text-[11px] font-bold text-slate-600">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   Page {assignmentPage} / {assignmentPageCount}
                 </span>
 
@@ -464,10 +468,10 @@ export function AssignmentsPage() {
 
           <div className="cms-panel space-y-3 p-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Assignment Management
               </h3>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                 Manage assignment questions and delete assignments here.
               </p>
             </div>
@@ -476,16 +480,16 @@ export function AssignmentsPage() {
               {assignments.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/60 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-900">
+                  <div className="min-w-0 space-y-1">
+                    <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       {item.title}
                     </p>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
                       Class: {item.className} · Division/Section: {item.section || 'All'}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Due date: {item.dueDate || '—'}
                     </p>
                   </div>
@@ -494,6 +498,7 @@ export function AssignmentsPage() {
                     size="sm"
                     variant="danger"
                     leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    className="w-full shrink-0 sm:w-auto"
                     onClick={() => {
                       if (window.confirm(`Delete assignment "${item.title}"?`)) {
                         void deleteAssignment(item.id);
@@ -553,9 +558,29 @@ export function AssignmentsPage() {
               <input required type="number" min={1} className={field} value={maxMarks} onChange={(event) => setMaxMarks(event.target.value)} />
             </div>
           </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setAudience('class')} className={`rounded-xl px-3 py-2 text-xs font-bold ${audience === 'class' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>Whole class</button>
-            <button type="button" onClick={() => setAudience('students')} className={`rounded-xl px-3 py-2 text-xs font-bold ${audience === 'students' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>Chosen students</button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setAudience('class')}
+              className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold ${
+                audience === 'class'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Whole class
+            </button>
+            <button
+              type="button"
+              onClick={() => setAudience('students')}
+              className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold ${
+                audience === 'students'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Chosen students
+            </button>
           </div>
           {audience === 'class' ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -585,12 +610,12 @@ export function AssignmentsPage() {
               />
             </div>
           ) : (
-            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
+            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-slate-700">
               {students.length === 0 ? <p className="p-2 text-xs text-slate-500">Admit students first.</p> : null}
               {students.map((student) => (
-                <label key={student.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-50">
+                <label key={student.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800">
                   <input type="checkbox" checked={picked.includes(student.id)} onChange={() => toggleStudent(student.id)} />
-                  <span className="font-semibold text-slate-800">{student.name}</span>
+                  <span className="font-semibold text-slate-800 dark:text-white">{student.name}</span>
                   <span className="text-slate-400">{student.className} {student.section}</span>
                 </label>
               ))}
@@ -803,12 +828,20 @@ export function QuizzesPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <PageHeader
         eyebrow="Student performance"
         title="Quizzes"
         description="Set a quiz for one class. Students answer from their login. The score is counted from the correct options."
-        actions={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>New quiz</Button>}
+        actions={
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setOpen(true)}
+            className="w-full sm:w-auto"
+          >
+            New quiz
+          </Button>
+        }
       />
 
       {quizzes.length === 0 ? (
@@ -820,18 +853,18 @@ export function QuizzesPage() {
         />
       ) : (
         <div className="cms-panel overflow-hidden">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Quiz performance
               </h3>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                 View student attempts, marks and publication status.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+              <div className="min-w-0">
                 <label className="cms-label">Class filter</label>
                 <select
                   className={field}
@@ -847,7 +880,7 @@ export function QuizzesPage() {
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="cms-label">Quiz filter</label>
                 <select
                   className={field}
@@ -870,21 +903,21 @@ export function QuizzesPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[950px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                 <tr>
-                  <th className="px-4 py-3">Sr. No.</th>
-                  <th className="px-4 py-3">Quiz</th>
-                  <th className="px-4 py-3">Class</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Questions</th>
-                  <th className="px-4 py-3">Submitted at</th>
-                  <th className="px-4 py-3">Score</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Action</th>
+                  <th className="whitespace-nowrap px-4 py-3">Sr. No.</th>
+                  <th className="whitespace-nowrap px-4 py-3">Quiz</th>
+                  <th className="whitespace-nowrap px-4 py-3">Class</th>
+                  <th className="whitespace-nowrap px-4 py-3">Student</th>
+                  <th className="whitespace-nowrap px-4 py-3">Questions</th>
+                  <th className="whitespace-nowrap px-4 py-3">Submitted at</th>
+                  <th className="whitespace-nowrap px-4 py-3">Score</th>
+                  <th className="whitespace-nowrap px-4 py-3">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3">Action</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {paginatedQuizRows.map((row, index) => {
                   const attempt = row.attempt;
                   const total =
@@ -893,55 +926,55 @@ export function QuizzesPage() {
                   const isPublishing = attempt ? Boolean(publishingIds[attempt.id]) : false;
 
                   return (
-                    <tr key={row.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-semibold text-slate-500">
+                    <tr key={row.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-500 dark:text-slate-400">
                         {(quizPage - 1) * PAGE_SIZE + index + 1}
                       </td>
 
-                      <td className="px-4 py-3 font-bold text-slate-800">
+                      <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-800 dark:text-white">
                         {row.quiz.title}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
                         {row.quiz.className}
                         {row.quiz.section !== 'All'
                           ? ` · ${row.quiz.section}`
                           : ''}
                       </td>
 
-                      <td className="px-4 py-3 font-semibold text-slate-700">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700 dark:text-slate-200">
                         {row.studentName}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
                         {row.quiz.questions.length}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-500">
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-500 dark:text-slate-400">
                         {attempt?.submittedAt
                           ? new Date(attempt.submittedAt).toLocaleString()
                           : '—'}
                       </td>
 
-                      <td className="px-4 py-3 font-bold text-blue-700">
+                      <td className="whitespace-nowrap px-4 py-3 font-bold text-blue-700 dark:text-blue-400">
                         {attempt ? `${attempt.score}/${total}` : '—'}
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
                             row.status === 'Published'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                               : row.status === 'Awaiting publication'
-                                ? 'bg-amber-50 text-amber-700'
-                                : 'bg-slate-100 text-slate-600'
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
                           {row.status}
                         </span>
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         {attempt && !attempt.published ? (
                           <Button
                             size="sm"
@@ -951,7 +984,7 @@ export function QuizzesPage() {
                             Publish result
                           </Button>
                         ) : attempt?.published ? (
-                          <span className="font-semibold text-emerald-700">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                             Published
                           </span>
                         ) : (
@@ -973,15 +1006,15 @@ export function QuizzesPage() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-            <p className="text-[11px] text-slate-500">
+          <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Showing {filteredQuizRows.length === 0 ? 0 : (quizPage - 1) * PAGE_SIZE + 1}
               {' '}to{' '}
               {Math.min(quizPage * PAGE_SIZE, filteredQuizRows.length)}
               {' '}of {filteredQuizRows.length} records
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant="secondary"
@@ -991,7 +1024,7 @@ export function QuizzesPage() {
                 Previous
               </Button>
 
-              <span className="text-[11px] font-bold text-slate-600">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                 Page {quizPage} / {quizPageCount}
               </span>
 
@@ -1008,7 +1041,7 @@ export function QuizzesPage() {
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-slate-100 p-4">
+          <div className="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800">
             <h4 className="text-xs font-bold uppercase tracking-wide text-slate-400">
               Quiz management
             </h4>
@@ -1016,13 +1049,13 @@ export function QuizzesPage() {
             {quizzes.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"
+                className="flex flex-col gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <p className="text-xs font-bold text-slate-800">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-slate-800 dark:text-white">
                     {item.title}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                     {item.className} · {item.questions.length} questions · Due {item.dueDate}
                   </p>
                 </div>
@@ -1031,6 +1064,7 @@ export function QuizzesPage() {
                   size="sm"
                   variant="danger"
                   leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  className="w-full shrink-0 sm:w-auto"
                   onClick={() => {
                     if (window.confirm(`Delete quiz "${item.title}"?`)) {
                       void deleteQuiz(item.id);
@@ -1052,10 +1086,14 @@ export function QuizzesPage() {
         description="Students in this class will see the quiz after they sign in"
         size="xl"
         footer={
-          <>
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" form="quiz-form">Save quiz</Button>
-          </>
+          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setOpen(false)} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button type="submit" form="quiz-form" className="w-full sm:w-auto">
+              Save quiz
+            </Button>
+          </div>
         }
       >
         <form id="quiz-form" onSubmit={handleCreate} className="space-y-4">
@@ -1113,18 +1151,19 @@ export function QuizzesPage() {
               <textarea rows={2} className={field} value={instructions} onChange={(event) => setInstructions(event.target.value)} placeholder="Rules or notes for students." />
             </div>
           </div>
+
           {questions.map((question, index) => (
-            <div key={question.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
+            <div key={question.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-slate-700">Question {index + 1}</p>
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Question {index + 1}</p>
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <label className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                     <span>Marks</span>
                     <input
                       type="number"
                       step="0.5"
                       min={0.5}
-                      className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white"
+                      className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-800 outline-none focus:border-blue-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       value={question.marks ?? 1}
                       onChange={(event) =>
                         setQuestions((prev) =>
@@ -1136,7 +1175,13 @@ export function QuizzesPage() {
                     />
                   </label>
                   {questions.length > 1 ? (
-                    <button type="button" className="text-[11px] font-bold text-rose-600" onClick={() => setQuestions((prev) => prev.filter((item) => item.id !== question.id))}>Remove</button>
+                    <button
+                      type="button"
+                      className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                      onClick={() => setQuestions((prev) => prev.filter((item) => item.id !== question.id))}
+                    >
+                      Remove
+                    </button>
                   ) : null}
                 </div>
               </div>
@@ -1147,12 +1192,13 @@ export function QuizzesPage() {
                 onChange={(event) => setQuestions((prev) => prev.map((item) => item.id === question.id ? { ...item, prompt: event.target.value } : item))}
               />
               {question.options.map((option, optionIndex) => (
-                <label key={optionIndex} className="flex items-center gap-2">
+                <label key={optionIndex} className="flex cursor-pointer items-center gap-2">
                   <input
                     type="radio"
                     name={`correct-${question.id}`}
                     checked={question.correctIndex === optionIndex}
                     onChange={() => setQuestions((prev) => prev.map((item) => item.id === question.id ? { ...item, correctIndex: optionIndex } : item))}
+                    className="shrink-0"
                   />
                   <input
                     className={field}
@@ -1170,7 +1216,15 @@ export function QuizzesPage() {
               <p className="text-[11px] text-slate-400">Select the radio button next to the correct option.</p>
             </div>
           ))}
-          <Button type="button" variant="secondary" onClick={() => setQuestions((prev) => [...prev, emptyQuestion()])}>Add question</Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setQuestions((prev) => [...prev, emptyQuestion()])}
+            className="w-full sm:w-auto"
+          >
+            Add question
+          </Button>
         </form>
       </Modal>
     </div>
@@ -1198,36 +1252,65 @@ export function StudentResultsPage() {
     }
   }, [students, selectedId]);
 
-  const rows = useMemo(() => students.map((student) => {
-    const graded = assignments.flatMap((item) => {
-      if (!assignmentForStudent(item, student)) return [];
-      const submission = submissions.find((sub) => sub.assignmentId === item.id && sub.studentId === student.id);
-      if (!submission || submission.marks == null) return [];
-      return [{ id: item.id, title: item.title, marks: submission.marks, max: item.maxMarks, feedback: submission.feedback }];
-    });
-    const quizResults = quizzes.flatMap((quiz) => {
-      if (!quizForStudent(quiz, student)) return [];
-      const attempt = quizAttempts.find((item) => item.quizId === quiz.id && item.studentId === student.id);
-      if (!attempt) return [];
-      return [{ id: quiz.id, title: quiz.title, score: attempt.score, total: quiz.total_marks || quiz.questions.length }];
-    });
-    const percents = [
-      ...graded.filter((item) => item.max > 0).map((item) => (item.marks / item.max) * 100),
-      ...quizResults.filter((item) => item.total > 0).map((item) => (item.score / item.total) * 100),
-    ];
-    const average = percents.length === 0 ? null : Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length);
-    return { student, graded, quizResults, average };
-  }), [assignments, quizAttempts, quizzes, students, submissions]);
+  const rows = useMemo(
+    () =>
+      students.map((student) => {
+        const graded = assignments.flatMap((item) => {
+          if (!assignmentForStudent(item, student)) return [];
+          const submission = submissions.find(
+            (sub) => sub.assignmentId === item.id && sub.studentId === student.id,
+          );
+          if (!submission || submission.marks == null) return [];
+          return [
+            {
+              id: item.id,
+              title: item.title,
+              marks: submission.marks,
+              max: item.maxMarks,
+              feedback: submission.feedback,
+            },
+          ];
+        });
+        const quizResults = quizzes.flatMap((quiz) => {
+          if (!quizForStudent(quiz, student)) return [];
+          const attempt = quizAttempts.find(
+            (item) => item.quizId === quiz.id && item.studentId === student.id,
+          );
+          if (!attempt) return [];
+          return [
+            {
+              id: quiz.id,
+              title: quiz.title,
+              score: attempt.score,
+              total: quiz.total_marks || quiz.questions.length,
+            },
+          ];
+        });
+        const percents = [
+          ...graded.filter((item) => item.max > 0).map((item) => (item.marks / item.max) * 100),
+          ...quizResults
+            .filter((item) => item.total > 0)
+            .map((item) => (item.score / item.total) * 100),
+        ];
+        const average =
+          percents.length === 0
+            ? null
+            : Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length);
+        return { student, graded, quizResults, average };
+      }),
+    [assignments, quizAttempts, quizzes, students, submissions],
+  );
 
   const active = rows.find((row) => row.student.id === selectedId) ?? rows[0] ?? null;
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <PageHeader
         eyebrow="Student performance"
         title="Results"
         description="See each student’s assignment grades and quiz scores. This is the same performance the student sees after they sign in."
       />
+
       {rows.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="h-7 w-7" />}
@@ -1238,8 +1321,8 @@ export function StudentResultsPage() {
         <div className="space-y-4">
           {active ? (
             <>
-              <div className="cms-panel flex flex-wrap items-end justify-between gap-4 p-5">
-                <div className="w-full max-w-sm">
+              <div className="cms-panel grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_auto] lg:items-center">
+                <div className="w-full min-w-0">
                   <Select
                     label="Student"
                     value={active.student.id}
@@ -1247,62 +1330,113 @@ export function StudentResultsPage() {
                     options={rows.map((row) => ({
                       value: row.student.id,
                       label: row.student.name,
-                      hint: `${row.student.className} · ${row.student.section}${row.average == null ? '' : ` · ${row.average}%`}`,
+                      hint: `${row.student.className} · ${row.student.section}${
+                        row.average == null ? '' : ` · ${row.average}%`
+                      }`,
                     }))}
                   />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-bold text-slate-900">{active.student.name}</h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {active.student.className} · Section {active.student.section} · Roll {active.student.rollNo || '—'} · {active.student.admissionNo}
+
+                <div className="min-w-0">
+                  <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">
+                    {active.student.name}
+                  </h3>
+                  <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-400">
+                    {active.student.className} · Section {active.student.section} · Roll{' '}
+                    {active.student.rollNo || '—'} · {active.student.admissionNo}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-blue-50 px-4 py-3 text-right">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-blue-500">Average</p>
-                  <p className="text-2xl font-extrabold text-blue-800">{active.average == null ? '—' : `${active.average}%`}</p>
+
+                <div className="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3 dark:bg-blue-950/60 lg:block lg:shrink-0 lg:text-right">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-blue-500 dark:text-blue-300">
+                    Average
+                  </p>
+                  <p className="text-xl font-extrabold text-blue-800 dark:text-blue-200 sm:text-2xl">
+                    {active.average == null ? '—' : `${active.average}%`}
+                  </p>
                 </div>
               </div>
+
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="cms-panel p-5">
-                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">Assignments</p>
+                <div className="cms-panel min-w-0 p-4 sm:p-5">
+                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Assignments
+                  </p>
                   {active.graded.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">No graded assignment yet.</p>
+                    <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
+                      No graded assignment yet.
+                    </p>
                   ) : (
-                    <ul className="space-y-2">
+                    <ul className="space-y-2.5">
                       {active.graded.map((item) => {
-                        const percent = item.max > 0 ? Math.round((item.marks / item.max) * 100) : 0;
+                        const percent =
+                          item.max > 0
+                            ? Math.min(100, Math.max(0, Math.round((item.marks / item.max) * 100)))
+                            : 0;
                         return (
-                          <li key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
+                          <li
+                            key={item.id}
+                            className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+                          >
                             <div className="flex items-start justify-between gap-3">
-                              <p className="font-bold text-slate-800">{item.title}</p>
-                              <p className="font-extrabold text-emerald-700">{item.marks}/{item.max}</p>
+                              <p className="min-w-0 break-words font-bold text-slate-800 dark:text-white">
+                                {item.title}
+                              </p>
+                              <p className="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-400">
+                                {item.marks}/{item.max}
+                              </p>
                             </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-                              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white dark:bg-slate-900">
+                              <div
+                                className="h-full rounded-full bg-emerald-500"
+                                style={{ width: `${percent}%` }}
+                              />
                             </div>
-                            {item.feedback ? <p className="mt-2 text-slate-500">{item.feedback}</p> : null}
+                            {item.feedback ? (
+                              <p className="mt-2 break-words text-slate-500 dark:text-slate-400">
+                                {item.feedback}
+                              </p>
+                            ) : null}
                           </li>
                         );
                       })}
                     </ul>
                   )}
                 </div>
-                <div className="cms-panel p-5">
-                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">Quizzes</p>
+
+                <div className="cms-panel min-w-0 p-4 sm:p-5">
+                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Quizzes
+                  </p>
                   {active.quizResults.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">No quiz submitted yet.</p>
+                    <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
+                      No quiz submitted yet.
+                    </p>
                   ) : (
-                    <ul className="space-y-2">
+                    <ul className="space-y-2.5">
                       {active.quizResults.map((item) => {
-                        const percent = item.total > 0 ? Math.round((item.score / item.total) * 100) : 0;
+                        const percent =
+                          item.total > 0
+                            ? Math.min(100, Math.max(0, Math.round((item.score / item.total) * 100)))
+                            : 0;
                         return (
-                          <li key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs">
+                          <li
+                            key={item.id}
+                            className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+                          >
                             <div className="flex items-start justify-between gap-3">
-                              <p className="font-bold text-slate-800">{item.title}</p>
-                              <p className="font-extrabold text-blue-700">{item.score}/{item.total}</p>
+                              <p className="min-w-0 break-words font-bold text-slate-800 dark:text-white">
+                                {item.title}
+                              </p>
+                              <p className="shrink-0 font-extrabold text-blue-700 dark:text-blue-400">
+                                {item.score}/{item.total}
+                              </p>
                             </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-                              <div className="h-full rounded-full bg-blue-500" style={{ width: `${percent}%` }} />
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white dark:bg-slate-900">
+                              <div
+                                className="h-full rounded-full bg-blue-500"
+                                style={{ width: `${percent}%` }}
+                              />
                             </div>
                           </li>
                         );

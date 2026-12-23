@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users, GraduationCap, School, CreditCard, AlertCircle, CalendarCheck, TrendingUp, TrendingDown, UserPlus,
-  UserCheck, PlusCircle, Receipt, ClipboardCheck, Bell, Clock, ChevronRight, ArrowUpRight, IndianRupee, Calendar,
-  CheckCircle2, AlertTriangle, FileText, BookOpen, Sparkles, Layers, Search, Printer, PhoneCall, ChevronDown, ArrowRight
+  Receipt, ClipboardCheck, Bell, Clock, ArrowUpRight,
+  CheckCircle2, BookOpen, Layers, Printer, ArrowRight
 } from 'lucide-react';
 import {
-  ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell
 } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { useStaffStatistics } from '../hooks/useStaffStatistics';
@@ -31,7 +31,6 @@ export const Dashboard: React.FC = () => {
   } = useApp();
 
   const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
-
   const [feeSummary, setFeeSummary] = useState<any>(null);
 
   const [feeModalOpen, setFeeModalOpen] = useState(false);
@@ -49,7 +48,6 @@ export const Dashboard: React.FC = () => {
   const {
     staffStats,
     loading: staffLoading,
-    refreshStaffStatistics,
   } = useStaffStatistics();
 
   useEffect(() => {
@@ -152,7 +150,7 @@ export const Dashboard: React.FC = () => {
     setReceiptModalOpen(true);
   };
 
-  const handleSendReminder = (studentName: string, contact: string) => {
+  const handleSendReminder = (_studentName: string, _contact: string) => {
     showToast(
       'Not configured',
       'SMS/WhatsApp reminders are not enabled yet.',
@@ -225,7 +223,6 @@ export const Dashboard: React.FC = () => {
       label: 'Total Students',
       value: totalStudents.toLocaleString('en-IN'),
       icon: GraduationCap,
-      color: 'blue',
       bgColor: 'bg-blue-50',
       iconColor: 'text-blue-600',
       growth: totalStudents > 0 ? `${totalStudents} Enrolled` : '0 Enrolled',
@@ -238,7 +235,6 @@ export const Dashboard: React.FC = () => {
       label: 'Classes & Batches',
       value: `${totalBatches || stats.totalClasses} Active`,
       icon: School,
-      color: 'indigo',
       bgColor: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
       growth: `${classes.length} Classes · ${totalBatches} Batches`,
@@ -251,7 +247,6 @@ export const Dashboard: React.FC = () => {
       label: "Today's Attendance",
       value: `${stats.todayAttendanceRate}%`,
       icon: CalendarCheck,
-      color: 'emerald',
       bgColor: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       growth: totalStudents > 0 ? `${stats.todayAttendanceRate}% Avg` : '0%',
@@ -264,7 +259,6 @@ export const Dashboard: React.FC = () => {
       label: 'Fee Realization',
       value: `₹${(feeCollected / 100000).toFixed(2)}L`,
       icon: CreditCard,
-      color: 'teal',
       bgColor: 'bg-teal-50',
       iconColor: 'text-teal-600',
       growth: `${feePercentage}% Realized`,
@@ -277,7 +271,6 @@ export const Dashboard: React.FC = () => {
       label: 'Outstanding Dues',
       value: `₹${(feePending / 100000).toFixed(2)}L`,
       icon: AlertCircle,
-      color: 'rose',
       bgColor: 'bg-rose-50',
       iconColor: 'text-rose-600',
       growth: `${pendingFees.length} Defaulters`,
@@ -290,7 +283,6 @@ export const Dashboard: React.FC = () => {
       label: 'Faculty on Duty',
       value: staffLoading ? '...' : `${totalTeachers} Staff`,
       icon: Users,
-      color: 'purple',
       bgColor: 'bg-purple-50',
       iconColor: 'text-purple-600',
       growth: staffLoading ? '...' : `${staffStats.total} Total Staff`,
@@ -310,43 +302,48 @@ export const Dashboard: React.FC = () => {
     { label: 'Class Timetable', icon: BookOpen, route: 'classes/timetable', color: 'from-purple-600 to-indigo-600' },
     { label: 'Class Hierarchy', icon: Layers, route: 'classes/class-list', color: 'from-slate-700 to-slate-900' },
   ];
-  
-  return (
-    <div className="space-y-6 pb-4">
-      {/* Dashboard Hero */}
-      <div className="relative overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[linear-gradient(135deg,#0b1220_0%,#0f172a_45%,#123a6b_100%)] p-6 sm:p-8 text-white shadow-[0_20px_50px_rgba(15,23,42,0.25)]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(56,189,248,0.18),transparent_35%),radial-gradient(circle_at_10%_90%,rgba(37,99,235,0.16),transparent_40%)] pointer-events-none" />
-        <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-sky-400/10 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sky-200 text-[11px] font-bold tracking-wide">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live Campus • Academic Session {academicYear}</span>
+  return (
+    <div className="min-w-0 space-y-5 pb-4 sm:space-y-6">
+      {/* Dashboard Hero */}
+      <div className="relative min-w-0 overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[linear-gradient(135deg,#0b1220_0%,#0f172a_45%,#123a6b_100%)] p-5 text-white shadow-[0_20px_50px_rgba(15,23,42,0.25)] sm:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(56,189,248,0.18),transparent_35%),radial-gradient(circle_at_10%_90%,rgba(37,99,235,0.16),transparent_40%)]" />
+        <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-sky-400/10 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl min-w-0 space-y-3">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wide text-sky-200">
+              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+              <span className="truncate">Live Campus • Academic Session {academicYear}</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
               Campus Command Center
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               Track {totalStudents} students, {stats.totalClasses} classes, fee collections, and attendance from one clean workspace.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button leftIcon={<UserPlus className="w-4 h-4" />} onClick={() => setAddStudentOpen(true)}>
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:w-auto lg:shrink-0">
+            <Button
+              className="w-full justify-center sm:w-auto"
+              leftIcon={<UserPlus className="h-4 w-4" />}
+              onClick={() => setAddStudentOpen(true)}
+            >
               New Admission
             </Button>
             <Button
               variant="success"
-              leftIcon={<Receipt className="w-4 h-4" />}
+              className="w-full justify-center sm:w-auto"
+              leftIcon={<Receipt className="h-4 w-4" />}
               onClick={() => handleOpenFeeModal()}
             >
               Collect Fee
             </Button>
             <Button
               variant="secondary"
-              className="!bg-white/10 !text-white !border-white/20 hover:!bg-white/15"
-              leftIcon={<ClipboardCheck className="w-4 h-4" />}
+              className="w-full justify-center !border-white/20 !bg-white/10 !text-white hover:!bg-white/15 sm:w-auto"
+              leftIcon={<ClipboardCheck className="h-4 w-4" />}
               onClick={() => setCurrentRoute('attendance/daily-attendance')}
             >
               Mark Attendance
@@ -356,7 +353,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* KPI cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {statCards.map(card => {
           const Icon = card.icon;
           return (
@@ -366,25 +363,36 @@ export const Dashboard: React.FC = () => {
               padding="sm"
               onClick={() => setCurrentRoute(card.route)}
               id={card.id}
-              className="!p-4"
+              className="min-w-0 !p-4"
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl ${card.bgColor} dark:bg-opacity-20 flex items-center justify-center`}>
-                  <Icon className={`w-5 h-5 ${card.iconColor}`} />
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.bgColor} dark:bg-opacity-20`}>
+                  <Icon className={`h-5 w-5 ${card.iconColor}`} />
                 </div>
-                <div className={`flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${card.isPositive
-                    ? 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/40'
-                    : 'text-rose-700 bg-rose-50 dark:text-rose-300 dark:bg-rose-950/40'
-                  }`}>
-                  {card.isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                  <span>{card.growth}</span>
+                <div className={`flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  card.isPositive
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                }`}>
+                  {card.isPositive ? (
+                    <TrendingUp className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <TrendingDown className="h-3 w-3 shrink-0" />
+                  )}
+                  <span className="truncate">{card.growth}</span>
                 </div>
               </div>
 
-              <div className="space-y-0.5">
-                <p className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">{card.value}</p>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">{card.label}</p>
-                <p className="text-[10px] text-slate-400 font-medium">{card.subText}</p>
+              <div className="min-w-0 space-y-0.5">
+                <p className="truncate text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  {card.value}
+                </p>
+                <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {card.label}
+                </p>
+                <p className="truncate text-[10px] font-medium text-slate-400">
+                  {card.subText}
+                </p>
               </div>
             </Card>
           );
@@ -392,20 +400,21 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Quick Action Bento Toolbar */}
-      <Card>
-        <div className="flex items-center justify-between mb-4 gap-3">
-          <div>
+      <Card className="min-w-0">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="cms-section-title">Quick Access</h2>
             <p className="cms-section-sub">Daily shortcuts for admissions, fees, attendance, and academics</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {quickActions.map((action, idx) => {
             const Icon = action.icon;
             return (
               <button
                 key={idx}
+                type="button"
                 id={`quick-action-${action.label.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
                 onClick={() => {
                   if (action.action) {
@@ -414,12 +423,12 @@ export const Dashboard: React.FC = () => {
                     setCurrentRoute(action.route);
                   }
                 }}
-                className="flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 bg-slate-50/80 dark:bg-slate-950/40 hover:bg-blue-50/60 dark:hover:bg-blue-950/20 transition-all text-center group cursor-pointer min-h-[108px]"
+                className="group flex min-h-[104px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 text-center transition-all hover:border-blue-400 hover:bg-blue-50/60 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-blue-500 dark:hover:bg-blue-950/20"
               >
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${action.color} text-white flex items-center justify-center mb-2.5 shadow-sm group-hover:scale-110 transition-transform`}>
-                  <Icon className="w-5 h-5" />
+                <div className={`mb-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${action.color} text-white shadow-sm transition-transform group-hover:scale-110`}>
+                  <Icon className="h-5 w-5" />
                 </div>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
+                <span className="break-words text-xs font-bold leading-tight text-slate-700 transition-colors group-hover:text-blue-600 dark:text-slate-200 dark:group-hover:text-blue-400">
                   {action.label}
                 </span>
               </button>
@@ -429,27 +438,31 @@ export const Dashboard: React.FC = () => {
       </Card>
 
       {/* Live Class Schedule */}
-      <Card>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-blue-600" />
+      <Card className="min-w-0">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <BookOpen className="h-5 w-5 shrink-0 text-blue-600" />
               <h2 className="cms-section-title">Today&apos;s Class Schedule</h2>
-              <span className="text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full">
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 Live Periods
               </span>
             </div>
             <p className="cms-section-sub">Classroom sessions, faculty, and period timetable</p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-600">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <div className="flex items-center overflow-x-auto rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {(['All', 'Active', 'Upcoming'] as const).map(tab => (
                 <button
                   key={tab}
+                  type="button"
                   onClick={() => setPeriodFilter(tab)}
-                  className={`px-3 py-1 rounded-lg transition-all ${periodFilter === tab ? 'bg-white text-blue-600 shadow-xs font-bold' : 'hover:text-slate-900'
-                    }`}
+                  className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1 transition-all ${
+                    periodFilter === tab
+                      ? 'bg-white font-bold text-blue-600 shadow-xs dark:bg-slate-900'
+                      : 'hover:text-slate-900 dark:hover:text-white'
+                  }`}
                 >
                   {tab}
                 </button>
@@ -457,70 +470,78 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <button
+              type="button"
               onClick={() => setCurrentRoute('classes/timetable')}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer ml-1"
+              className="flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700"
             >
               <span>Full Timetable</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Horizontal Period Cards Grid */}
+        {/* Period Cards Grid */}
         {filteredPeriods.length === 0 ? (
-          <div className="py-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-            <p className="text-xs font-semibold text-slate-500">No active class periods scheduled at this time.</p>
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              No active class periods scheduled at this time.
+            </p>
             <button
+              type="button"
               onClick={() => setCurrentRoute('classes/timetable')}
-              className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+              className="mt-2 cursor-pointer text-xs font-bold text-blue-600 hover:text-blue-700"
             >
               Configure Master Timetable →
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-1">
+          <div className="grid grid-cols-1 gap-3.5 pt-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {filteredPeriods.map(p => (
               <div
                 key={p.id}
-                className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${p.status === 'Ongoing'
-                    ? 'bg-blue-50/70 border-blue-300 ring-2 ring-blue-500/20 shadow-md'
+                className={`flex min-w-0 flex-col justify-between rounded-2xl border p-4 transition-all ${
+                  p.status === 'Ongoing'
+                    ? 'border-blue-300 bg-blue-50/70 shadow-md ring-2 ring-blue-500/20'
                     : p.status === 'Completed'
-                      ? 'bg-slate-50 border-slate-200 opacity-80'
-                      : 'bg-white border-slate-200 shadow-xs hover:border-blue-300'
-                  }`}
+                      ? 'border-slate-200 bg-slate-50 opacity-80'
+                      : 'border-slate-200 bg-white shadow-xs hover:border-blue-300'
+                }`}
               >
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-700">
                       Period {p.periodNo}
                     </span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${p.status === 'Ongoing'
+                    <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      p.status === 'Ongoing'
                         ? 'bg-blue-600 text-white'
                         : p.status === 'Completed'
                           ? 'bg-slate-200 text-slate-600'
                           : 'bg-amber-100 text-amber-700'
-                      }`}>
-                      {p.status === 'Ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
+                    }`}>
+                      {p.status === 'Ongoing' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />}
                       {p.status}
                     </span>
                   </div>
 
-                  <div>
-                    <h3 className="font-extrabold text-sm text-slate-900">{p.subject}</h3>
-                    <p className="text-xs text-blue-600 font-bold">{p.className} - {p.section}</p>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-extrabold text-slate-900">{p.subject}</h3>
+                    <p className="truncate text-xs font-bold text-blue-600">
+                      {p.className} {p.section ? `- ${p.section}` : ''}
+                    </p>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 mt-3 space-y-2 text-xs">
-                  <div className="flex items-center gap-2">
+                <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-xs">
+                  <div className="flex min-w-0 items-center gap-2">
                     {p.teacherAvatar && (
-                      <img src={p.teacherAvatar} alt={p.teacherName} className="w-6 h-6 rounded-full object-cover ring-1 ring-slate-200" />
+                      <img src={p.teacherAvatar} alt={p.teacherName} className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
                     )}
-                    <span className="text-slate-700 font-semibold truncate text-[11px]">{p.teacherName}</span>
+                    <span className="truncate text-[11px] font-semibold text-slate-700">{p.teacherName}</span>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
-                    <span>{p.roomNo}</span>
-                    <span>{p.timeSlot}</span>
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-slate-400">
+                    <span className="truncate">{p.roomNo}</span>
+                    <span className="shrink-0 whitespace-nowrap">{p.timeSlot}</span>
                   </div>
                 </div>
               </div>
@@ -530,38 +551,38 @@ export const Dashboard: React.FC = () => {
       </Card>
 
       {/* Main Charts & Analytics Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Large Area / Line Chart: Fee Collection Overview */}
-        <Card className="lg:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-            <div>
-              <div className="flex items-center gap-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Large Area Chart: Fee Collection Overview */}
+        <Card className="min-w-0 lg:col-span-2">
+          <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="cms-section-title">Fee Revenue Trend</h2>
-                <span className="text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md">
+                <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                   Live Inflow
                 </span>
               </div>
               <p className="cms-section-sub">Gross collections and remitter cadence</p>
             </div>
             <button
+              type="button"
               onClick={() => setCurrentRoute('fees/fee-collection')}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+              className="flex shrink-0 cursor-pointer items-center gap-1 self-start text-xs font-bold text-blue-600 hover:text-blue-700 sm:self-auto"
             >
               <span>Open Collection POS</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Area Chart */}
-          <div className="h-64 sm:h-72 w-full">
+          <div className="h-60 w-full min-w-0 sm:h-72">
             {feeCollectionChartData.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                <CreditCard className="w-8 h-8 text-slate-300 mb-1" />
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-950/40">
+                <CreditCard className="mb-1 h-8 w-8 text-slate-300" />
                 <span className="text-xs font-semibold text-slate-500">No fee collections recorded yet</span>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={feeCollectionChartData} margin={{ top: 10, right: 20, left: 10, bottom: 0 }}>
+                <AreaChart data={feeCollectionChartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="feeGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.35} />
@@ -569,20 +590,8 @@ export const Dashboard: React.FC = () => {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    stroke="#94A3B8"
-                    fontSize={12}
-                    dy={8}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    stroke="#94A3B8"
-                    fontSize={12}
-                    tickFormatter={(val) => `₹${val / 100000}L`}
-                    dx={-5}
-                  />
+                  <XAxis dataKey="date" tickLine={false} stroke="#94A3B8" fontSize={11} dy={8} />
+                  <YAxis tickLine={false} stroke="#94A3B8" fontSize={11} tickFormatter={(val) => `₹${val / 100000}L`} dx={-4} />
                   <Tooltip
                     formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Gross Collection']}
                     labelFormatter={(label) => `Date: ${label}`}
@@ -592,7 +601,6 @@ export const Dashboard: React.FC = () => {
                       color: '#fff',
                       border: 'none',
                       fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0,0,0,0.3)'
                     }}
                     itemStyle={{ color: '#60A5FA', fontWeight: 600 }}
                   />
@@ -603,48 +611,45 @@ export const Dashboard: React.FC = () => {
                     strokeWidth={3}
                     fillOpacity={1}
                     fill="url(#feeGradient)"
-                    dot={{ r: 4, fill: '#2563EB', strokeWidth: 2, stroke: '#fff' }}
-                    activeDot={{ r: 7, fill: '#1D4ED8', stroke: '#DBEAFE', strokeWidth: 3 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             )}
           </div>
 
-          {/* Sub-Metrics Below Area Chart */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-100">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Realized</span>
-              <span className="text-sm font-bold text-slate-900">₹{feeCollected.toLocaleString('en-IN')}</span>
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4">
+            <div className="min-w-0 rounded-xl border border-slate-200/70 bg-slate-50 p-3">
+              <span className="block text-[11px] font-semibold text-slate-500">Total Realized</span>
+              <span className="block truncate text-sm font-bold text-slate-900">₹{feeCollected.toLocaleString('en-IN')}</span>
             </div>
-            <div className="p-3 rounded-xl bg-rose-50/60 border border-rose-100">
-              <span className="text-[11px] font-semibold text-rose-600 block">Overdue Pending</span>
-              <span className="text-sm font-bold text-rose-700">₹{feePending.toLocaleString('en-IN')}</span>
+            <div className="min-w-0 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+              <span className="block text-[11px] font-semibold text-rose-600">Overdue Pending</span>
+              <span className="block truncate text-sm font-bold text-rose-700">₹{feePending.toLocaleString('en-IN')}</span>
             </div>
-            <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-              <span className="text-[11px] font-semibold text-emerald-700 block">Recovery Rate</span>
-              <span className="text-sm font-bold text-emerald-800">{feePercentage}%</span>
+            <div className="min-w-0 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+              <span className="block text-[11px] font-semibold text-emerald-700">Recovery Rate</span>
+              <span className="block truncate text-sm font-bold text-emerald-800">{feePercentage}%</span>
             </div>
-            <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
-              <span className="text-[11px] font-semibold text-blue-700 block">Concessions Allowed</span>
-              <span className="text-sm font-bold text-blue-800">₹{stats.totalConcession.toLocaleString('en-IN')}</span>
+            <div className="min-w-0 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+              <span className="block text-[11px] font-semibold text-blue-700">Concessions Allowed</span>
+              <span className="block truncate text-sm font-bold text-blue-800">₹{stats.totalConcession.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </Card>
 
         {/* Student Strength Donut Chart */}
-        <Card className="flex flex-col justify-between">
+        <Card className="flex min-w-0 flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="mb-1 flex items-center justify-between gap-2">
               <h2 className="cms-section-title">Student Enrollment</h2>
-              <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-lg">
+              <span className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                 {totalStudents} Total
               </span>
             </div>
             <p className="cms-section-sub">Distribution across wings & grades</p>
           </div>
 
-          <div className="h-56 relative my-2">
+          <div className="relative my-2 h-52 w-full min-w-0 sm:h-56">
             {STUDENT_STRENGTH_DATA.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -674,34 +679,32 @@ export const Dashboard: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-4">
-                <GraduationCap className="w-8 h-8 text-slate-300 mb-1" />
+              <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+                <GraduationCap className="mb-1 h-8 w-8 text-slate-300" />
                 <span className="text-xs font-semibold text-slate-500">No student records registered yet</span>
               </div>
             )}
-            {/* Center Label */}
             {STUDENT_STRENGTH_DATA.length > 0 && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-2xl font-extrabold text-slate-900">{totalStudents}</span>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Students</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Students</span>
               </div>
             )}
           </div>
 
-          {/* Legend breakdown list */}
-          <div className="grid grid-cols-2 gap-2 text-xs border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
             {STUDENT_STRENGTH_DATA.length > 0 ? (
               STUDENT_STRENGTH_DATA.map(item => (
-                <div key={item.name} className="flex items-center justify-between p-1.5 rounded-lg bg-slate-50">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="truncate text-slate-600 font-medium">{item.name}</span>
+                <div key={item.name} className="flex min-w-0 items-center justify-between rounded-lg bg-slate-50 p-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span className="truncate font-medium text-slate-600">{item.name}</span>
                   </div>
-                  <span className="font-bold text-slate-800 ml-1">{item.value}</span>
+                  <span className="ml-1 shrink-0 font-bold text-slate-800">{item.value}</span>
                 </div>
               ))
             ) : (
-              <div className="col-span-2 text-center text-slate-400 text-xs py-1">
+              <div className="py-1 text-center text-xs text-slate-400 sm:col-span-2">
                 Admit students to populate wing breakdown
               </div>
             )}
@@ -710,23 +713,27 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Classroom Divisions Matrix */}
-      <Card className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+      <Card className="min-w-0 space-y-4">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <School className="w-5 h-5 text-blue-600" />
+              <School className="h-5 w-5 shrink-0 text-blue-600" />
               <h2 className="cms-section-title">Classroom Strength Matrix</h2>
             </div>
             <p className="cms-section-sub">Section capacities, room coordinators, and occupancy</p>
           </div>
 
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+          <div className="flex max-w-full items-center overflow-x-auto rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {(['All', 'Primary', 'Middle', 'Senior'] as const).map(wing => (
               <button
                 key={wing}
+                type="button"
                 onClick={() => setSelectedWing(wing)}
-                className={`px-3 py-1 rounded-lg transition-all ${selectedWing === wing ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs font-bold' : 'hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1 transition-all ${
+                  selectedWing === wing
+                    ? 'bg-white font-bold text-blue-600 shadow-xs dark:bg-slate-900'
+                    : 'hover:text-slate-900 dark:hover:text-white'
+                }`}
               >
                 {wing === 'All' ? `All Classes (${classes.length})` : `${wing} Wing`}
               </button>
@@ -734,49 +741,49 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Classes Card Grid */}
         {filteredClasses.length === 0 ? (
-          <div className="py-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
             <p className="text-xs font-semibold text-slate-500">No classes configured yet.</p>
             <button
+              type="button"
               onClick={() => setCurrentRoute('classes/class-list')}
-              className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+              className="mt-2 cursor-pointer text-xs font-bold text-blue-600 hover:text-blue-700"
             >
               Add Classes in Hierarchy Setup →
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 pt-1">
+          <div className="grid grid-cols-1 gap-3.5 pt-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             {filteredClasses.slice(0, 10).map(c => {
               const occupancyPct = c.capacity > 0 ? Math.round((c.totalStudents / c.capacity) * 100) : 0;
               return (
                 <div
                   key={c.id}
                   onClick={() => setCurrentRoute('classes/class-list')}
-                  className="p-4 rounded-2xl border border-slate-200/80 hover:border-blue-500 bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer group flex flex-col justify-between"
+                  className="group flex min-w-0 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 transition-all hover:border-blue-500 hover:bg-blue-50/30"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-extrabold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">
+                  <div className="min-w-0">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-extrabold text-slate-800 transition-colors group-hover:text-blue-600">
                         {c.name}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">
+                      <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
                         {c.sections.length} Sec
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 font-medium truncate mb-2">
+                    <p className="mb-2 truncate text-[11px] font-medium text-slate-500">
                       {c.classTeacher}
                     </p>
 
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[10px] font-bold">
-                        <span className="text-slate-400">{c.totalStudents} / {c.capacity} Desks</span>
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                        <span className="truncate text-slate-400">{c.totalStudents} / {c.capacity} Desks</span>
                         <span className={occupancyPct > 85 ? 'text-amber-600' : 'text-emerald-600'}>
                           {occupancyPct}%
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
                           className="h-full rounded-full bg-blue-600"
                           style={{ width: `${Math.min(occupancyPct, 100)}%` }}
@@ -785,9 +792,9 @@ export const Dashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 mt-3 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-                    <span>{c.roomNo}</span>
-                    <span className="text-blue-600 group-hover:underline">View Roster →</span>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[10px] font-semibold text-slate-400">
+                    <span className="truncate">{c.roomNo}</span>
+                    <span className="shrink-0 whitespace-nowrap text-blue-600 group-hover:underline">View Roster →</span>
                   </div>
                 </div>
               );
@@ -797,26 +804,34 @@ export const Dashboard: React.FC = () => {
       </Card>
 
       {/* Fee + Attendance row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="min-w-0 lg:col-span-2">
+          <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0">
               <h2 className="cms-section-title">Fee Collections & Outstanding Dues</h2>
               <p className="cms-section-sub">Defaulters, reminders, and recent receipts</p>
             </div>
 
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="flex max-w-full items-center overflow-x-auto rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <button
+                type="button"
                 onClick={() => setActiveFeeTab('defaulters')}
-                className={`px-3 py-1 rounded-lg transition-all ${activeFeeTab === 'defaulters' ? 'bg-white dark:bg-slate-900 text-rose-600 shadow-xs font-bold' : 'hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1 transition-all ${
+                  activeFeeTab === 'defaulters'
+                    ? 'bg-white font-bold text-rose-600 shadow-xs dark:bg-slate-900'
+                    : 'hover:text-slate-900 dark:hover:text-white'
+                }`}
               >
                 Overdue ({pendingFees.length})
               </button>
               <button
+                type="button"
                 onClick={() => setActiveFeeTab('recentReceipts')}
-                className={`px-3 py-1 rounded-lg transition-all ${activeFeeTab === 'recentReceipts' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs font-bold' : 'hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1 transition-all ${
+                  activeFeeTab === 'recentReceipts'
+                    ? 'bg-white font-bold text-blue-600 shadow-xs dark:bg-slate-900'
+                    : 'hover:text-slate-900 dark:hover:text-white'
+                }`}
               >
                 Recent Receipts
               </button>
@@ -825,25 +840,25 @@ export const Dashboard: React.FC = () => {
 
           {activeFeeTab === 'defaulters' ? (
             pendingFees.length === 0 ? (
-              <div className="py-10 text-center text-slate-500 text-xs bg-slate-50 rounded-xl">
-                <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto mb-2" />
-                <p className="font-bold text-slate-700">No overdue fee defaulters</p>
-                <p className="text-slate-400 mt-0.5">All student fee dues are currently clear.</p>
+              <div className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-500 dark:bg-slate-950/40">
+                <CheckCircle2 className="mx-auto mb-2 h-7 w-7 text-emerald-500" />
+                <p className="font-bold text-slate-700 dark:text-slate-200">No overdue fee defaulters</p>
+                <p className="mt-0.5 text-slate-400">All student fee dues are currently clear.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-                <table className="w-full text-left text-xs">
+              <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                      <th className="pb-3 pl-2">Student Name</th>
-                      <th className="pb-3">Class</th>
-                      <th className="pb-3">Total Due</th>
-                      <th className="pb-3">Due Date</th>
-                      <th className="pb-3">Status</th>
-                      <th className="pb-3 pr-2 text-right">Action</th>
+                    <tr className="border-b border-slate-100 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800">
+                      <th className="whitespace-nowrap pb-3 pl-2">Student Name</th>
+                      <th className="whitespace-nowrap pb-3">Class</th>
+                      <th className="whitespace-nowrap pb-3">Total Due</th>
+                      <th className="whitespace-nowrap pb-3">Due Date</th>
+                      <th className="whitespace-nowrap pb-3">Status</th>
+                      <th className="whitespace-nowrap pb-3 pr-2 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {pendingFees.map(item => {
                       let badgeClass = 'bg-rose-100 text-rose-700 border-rose-200';
                       if (item.status === '5 Days Left') {
@@ -853,41 +868,41 @@ export const Dashboard: React.FC = () => {
                       }
 
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3.5 pl-2 font-bold text-slate-900">
+                        <tr key={item.id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                          <td className="py-3.5 pl-2 font-bold text-slate-900 dark:text-white">
                             <div
                               onClick={() => {
                                 setSelectedStudentId(item.studentId);
                                 setCurrentRoute('students/student-profile');
                               }}
-                              className="cursor-pointer hover:text-blue-600 transition-colors"
+                              className="cursor-pointer transition-colors hover:text-blue-600"
                             >
                               {item.studentName}
                             </div>
                           </td>
-                          <td className="py-3.5 font-semibold text-slate-600">{item.className}</td>
-                          <td className="py-3.5 font-bold text-slate-900">
+                          <td className="whitespace-nowrap py-3.5 font-semibold text-slate-600 dark:text-slate-300">{item.className}</td>
+                          <td className="whitespace-nowrap py-3.5 font-bold text-slate-900 dark:text-white">
                             ₹{item.totalDue.toLocaleString('en-IN')}
                           </td>
-                          <td className="py-3.5 text-slate-500 font-medium">{item.dueDate}</td>
-                          <td className="py-3.5">
-                            <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border ${badgeClass}`}>
+                          <td className="whitespace-nowrap py-3.5 font-medium text-slate-500">{item.dueDate}</td>
+                          <td className="whitespace-nowrap py-3.5">
+                            <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${badgeClass}`}>
                               {item.status}
                             </span>
                           </td>
-                          <td className="py-3.5 pr-2 text-right">
+                          <td className="whitespace-nowrap py-3.5 pr-2 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => handleOpenFeeModal(item.studentName, item.totalDue)}
-                                className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold shadow-xs cursor-pointer"
-                                title="Collect Fee POS"
+                                className="cursor-pointer rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-blue-700"
                               >
                                 Collect
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleSendReminder(item.studentName, item.contact)}
-                                className="px-2.5 py-1.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] font-bold cursor-pointer"
-                                title="Send Reminder SMS & WhatsApp"
+                                className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
                               >
                                 Remind
                               </button>
@@ -902,38 +917,39 @@ export const Dashboard: React.FC = () => {
             )
           ) : (
             recentFeeTransactions.length === 0 ? (
-              <div className="py-10 text-center text-slate-500 text-xs bg-slate-50 rounded-xl">
-                <Receipt className="w-7 h-7 text-slate-400 mx-auto mb-2" />
-                <p className="font-bold text-slate-700">No payment vouchers recorded yet</p>
-                <p className="text-slate-400 mt-0.5">Collect fee to generate printed tax receipts and vouchers.</p>
+              <div className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-500 dark:bg-slate-950/40">
+                <Receipt className="mx-auto mb-2 h-7 w-7 text-slate-400" />
+                <p className="font-bold text-slate-700 dark:text-slate-200">No payment vouchers recorded yet</p>
+                <p className="mt-0.5 text-slate-400">Collect fee to generate printed tax receipts and vouchers.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-                <table className="w-full text-left text-xs">
+              <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                      <th className="pb-3 pl-2">Receipt No</th>
-                      <th className="pb-3">Student</th>
-                      <th className="pb-3">Class</th>
-                      <th className="pb-3">Amount</th>
-                      <th className="pb-3">Payment Mode</th>
-                      <th className="pb-3 pr-2 text-right">Voucher</th>
+                    <tr className="border-b border-slate-100 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800">
+                      <th className="whitespace-nowrap pb-3 pl-2">Receipt No</th>
+                      <th className="whitespace-nowrap pb-3">Student</th>
+                      <th className="whitespace-nowrap pb-3">Class</th>
+                      <th className="whitespace-nowrap pb-3">Amount</th>
+                      <th className="whitespace-nowrap pb-3">Payment Mode</th>
+                      <th className="whitespace-nowrap pb-3 pr-2 text-right">Voucher</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {recentFeeTransactions.map(txn => (
-                      <tr key={txn.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3.5 pl-2 font-mono font-bold text-blue-600">{txn.receiptNo}</td>
-                        <td className="py-3.5 font-bold text-slate-900">{txn.studentName}</td>
-                        <td className="py-3.5 text-slate-600">{txn.className}</td>
-                        <td className="py-3.5 font-extrabold text-emerald-700">₹{txn.amount.toLocaleString('en-IN')}</td>
-                        <td className="py-3.5 text-slate-500 font-medium">{txn.paymentMode}</td>
-                        <td className="py-3.5 pr-2 text-right">
+                      <tr key={txn.id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="whitespace-nowrap py-3.5 pl-2 font-mono font-bold text-blue-600">{txn.receiptNo}</td>
+                        <td className="whitespace-nowrap py-3.5 font-bold text-slate-900 dark:text-white">{txn.studentName}</td>
+                        <td className="whitespace-nowrap py-3.5 text-slate-600 dark:text-slate-300">{txn.className}</td>
+                        <td className="whitespace-nowrap py-3.5 font-extrabold text-emerald-700">₹{txn.amount.toLocaleString('en-IN')}</td>
+                        <td className="whitespace-nowrap py-3.5 font-medium text-slate-500">{txn.paymentMode}</td>
+                        <td className="whitespace-nowrap py-3.5 pr-2 text-right">
                           <button
+                            type="button"
                             onClick={() => handleOpenReceipt(txn)}
-                            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 ml-auto cursor-pointer shadow-xs"
+                            className="ml-auto flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-slate-800"
                           >
-                            <Printer className="w-3.5 h-3.5" />
+                            <Printer className="h-3.5 w-3.5" />
                             <span>Print Voucher</span>
                           </button>
                         </td>
@@ -946,18 +962,18 @@ export const Dashboard: React.FC = () => {
           )}
         </Card>
 
-        <Card className="flex flex-col justify-between">
+        <Card className="flex min-w-0 flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="mb-1 flex items-center justify-between gap-2">
               <h2 className="cms-section-title">Today&apos;s Attendance</h2>
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg">
+              <span className="shrink-0 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {stats.todayAttendanceRate}% Overall
               </span>
             </div>
             <p className="cms-section-sub">Live attendance across batches</p>
           </div>
 
-          <div className="h-52 relative my-2">
+          <div className="relative my-2 h-52 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -985,66 +1001,67 @@ export const Dashboard: React.FC = () => {
                 />
               </PieChart>
             </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-2xl font-extrabold text-emerald-600">{stats.todayAttendanceRate}%</span>
-              <span className="text-[10px] uppercase font-bold text-slate-400">Present</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400">Present</span>
             </div>
           </div>
 
-          {/* Breakdown cards */}
-          <div className="grid grid-cols-2 gap-2 text-xs border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
             {ATTENDANCE_TODAY_DATA.map(item => (
-              <div key={item.name} className="flex items-center justify-between p-2 rounded-lg bg-slate-50">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-600 font-medium">{item.name}</span>
+              <div key={item.name} className="flex min-w-0 items-center justify-between rounded-lg bg-slate-50 p-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span className="truncate font-medium text-slate-600">{item.name}</span>
                 </div>
-                <span className="font-bold text-slate-800">{item.value}</span>
+                <span className="ml-1 shrink-0 font-bold text-slate-800">{item.value}</span>
               </div>
             ))}
           </div>
 
           <button
+            type="button"
             onClick={() => setCurrentRoute('attendance/daily-attendance')}
-            className="w-full mt-3 py-2.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 dark:bg-blue-950/30 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50 rounded-xl transition-colors text-center cursor-pointer"
+            className="mt-3 w-full cursor-pointer rounded-xl bg-blue-50 py-2.5 text-center text-xs font-bold text-blue-600 transition-colors hover:bg-blue-100 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-950/50"
           >
             Open Attendance Register
           </button>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <div className="flex items-center justify-between mb-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="min-w-0">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Bell className="w-5 h-5 text-blue-600" />
+              <Bell className="h-5 w-5 shrink-0 text-blue-600" />
               <h2 className="cms-section-title">Recent Alerts</h2>
             </div>
           </div>
 
           <div className="space-y-3">
             {notifications.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">
+              <div className="rounded-xl bg-slate-50 py-6 text-center text-xs text-slate-400 dark:bg-slate-950/40">
                 No active alerts right now.
               </div>
             ) : (
               notifications.slice(0, 4).map(item => (
                 <div
                   key={item.id}
-                  className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200/70 transition-colors"
+                  className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200/70 bg-slate-50 p-3 transition-colors hover:bg-blue-50/50 dark:border-slate-800 dark:bg-slate-950/40"
                 >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${item.type === 'fee' ? 'bg-amber-100 text-amber-700' :
-                      item.type === 'admission' ? 'bg-emerald-100 text-emerald-700' :
-                        item.type === 'meeting' ? 'bg-purple-100 text-purple-700' :
-                          'bg-blue-100 text-blue-700'
-                    }`}>
-                    <Bell className="w-4 h-4" />
+                  <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                    item.type === 'fee' ? 'bg-amber-100 text-amber-700' :
+                    item.type === 'admission' ? 'bg-emerald-100 text-emerald-700' :
+                    item.type === 'meeting' ? 'bg-purple-100 text-purple-700' :
+                    'bg-blue-100 text-blue-700'
+                  }`}>
+                    <Bell className="h-4 w-4" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-900">{item.title}</p>
-                    <div className="flex items-center gap-1 mt-0.5 text-[11px] text-slate-400">
-                      <Clock className="w-3 h-3" />
-                      <span>{item.timestamp}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xs font-bold text-slate-900 dark:text-white">{item.title}</p>
+                    <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{item.timestamp}</span>
                     </div>
                   </div>
                 </div>
@@ -1053,27 +1070,27 @@ export const Dashboard: React.FC = () => {
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between mb-4">
+        <Card className="min-w-0">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-blue-600" />
+              <Clock className="h-5 w-5 shrink-0 text-blue-600" />
               <h2 className="cms-section-title">Admin Audit Feed</h2>
             </div>
-            <span className="text-[11px] font-semibold text-slate-400">Live Sync</span>
+            <span className="shrink-0 text-[11px] font-semibold text-slate-400">Live Sync</span>
           </div>
 
-          <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+          <div className="relative space-y-4 pl-6 before:absolute before:bottom-2 before:left-2 before:top-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
             {activities.length === 0 ? (
-              <div className="text-xs text-slate-400 py-4">
+              <div className="py-4 text-xs text-slate-400">
                 No recent audit activities recorded. System is ready for live operational logs.
               </div>
             ) : (
               activities.slice(0, 5).map(act => (
-                <div key={act.id} className="relative group">
-                  <div className="absolute -left-6 top-1.5 w-2.5 h-2.5 rounded-full bg-blue-600 ring-4 ring-white" />
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800">{act.description}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{act.timestamp}</p>
+                <div key={act.id} className="group relative min-w-0">
+                  <div className="absolute -left-6 top-1.5 h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-white dark:ring-slate-900" />
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-semibold text-slate-800 dark:text-slate-200">{act.description}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">{act.timestamp}</p>
                   </div>
                 </div>
               ))
@@ -1081,6 +1098,7 @@ export const Dashboard: React.FC = () => {
           </div>
         </Card>
       </div>
+
       <FeeCollectionModal
         isOpen={feeModalOpen}
         onClose={() => setFeeModalOpen(false)}
@@ -1090,7 +1108,6 @@ export const Dashboard: React.FC = () => {
 
       <AddStudentModal open={addStudentOpen} onClose={() => setAddStudentOpen(false)} />
 
-      {/* Printable Receipt Modal */}
       <ReceiptModal
         isOpen={receiptModalOpen}
         onClose={() => setReceiptModalOpen(false)}
