@@ -44,7 +44,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: GraduationCap,
     children: [
       { id: 'student-list', label: 'Student List', route: 'students/student-list' },
-      { id: 'add-student', label: 'Add Student', route: 'students/add-student' },
+      // { id: 'add-student', label: 'Add Student', route: 'students/add-student' },
       // { id: 'student-profile', label: 'Student Profile', route: 'students/student-profile' },
       // { id: 'parent-details', label: 'Parent Details', route: 'students/parent-details' },
       // { id: 'documents', label: 'Documents', route: 'students/documents' },
@@ -60,18 +60,6 @@ export const NAV_SECTIONS: NavSection[] = [
     ]
   },
   {
-    id: 'classes',
-    label: 'Timetable / Subjects',
-    icon: School,
-    children: [
-      { id: 'class-list', label: 'Class List', route: 'classes/class-list' },
-      // { id: 'batch-management', label: 'Batch Management', route: 'classes/batch-management' },
-      { id: 'subjects', label: 'Subjects', route: 'classes/subjects' },
-      // { id: 'teacher-assignment', label: 'Teacher Assignment', route: 'classes/teacher-assignment' },
-      { id: 'timetable', label: 'Timetable', route: 'classes/timetable' }
-    ]
-  },
-  {
     id: 'fees',
     label: 'Fees Management',
     icon: CreditCard,
@@ -84,6 +72,18 @@ export const NAV_SECTIONS: NavSection[] = [
     ]
   },
   {
+    id: 'classes',
+    label: 'Timetable / Subjects',
+    icon: School,
+    children: [
+      { id: 'class-list', label: 'Class List', route: 'classes/class-list' },
+      // { id: 'batch-management', label: 'Batch Management', route: 'classes/batch-management' },
+      { id: 'subjects', label: 'Subjects', route: 'classes/subjects' },
+      // { id: 'teacher-assignment', label: 'Teacher Assignment', route: 'classes/teacher-assignment' },
+      { id: 'timetable', label: 'Timetable', route: 'classes/timetable' }
+    ]
+  },
+  {
     id: 'attendance',
     label: 'Attendance',
     icon: CalendarCheck,
@@ -92,6 +92,16 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: 'student-attendance', label: 'Student Attendance', route: 'attendance/student-attendance' },
       // { id: 'batch-attendance', label: 'Batch Attendance', route: 'attendance/batch-attendance' },
       { id: 'attendance-reports', label: 'Attendance Reports', route: 'attendance/attendance-reports' }
+    ]
+  },
+  {
+    id: 'performance',
+    label: 'Student Performance',
+    icon: ClipboardList,
+    children: [
+      { id: 'assignments', label: 'Assignments', route: 'performance/assignments' },
+      { id: 'quizzes', label: 'Quizzes', route: 'performance/quizzes' },
+      { id: 'results', label: 'Results', route: 'performance/results' },
     ]
   },
   {
@@ -111,16 +121,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: 'profile', label: 'Profile', route: 'settings/profile' }
     ]
   },
-  {
-    id: 'performance',
-    label: 'Student Performance',
-    icon: ClipboardList,
-    children: [
-      { id: 'assignments', label: 'Assignments', route: 'performance/assignments' },
-      { id: 'quizzes', label: 'Quizzes', route: 'performance/quizzes' },
-      { id: 'results', label: 'Results', route: 'performance/results' },
-    ]
-  }
 ];
 
 export const STUDENT_NAV: NavSection[] = [

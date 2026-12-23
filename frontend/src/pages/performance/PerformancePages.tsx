@@ -198,153 +198,156 @@ export function AssignmentsPage() {
           action={<Button onClick={() => setOpen(true)}>New assignment</Button>}
         />
       ) : (
-        <div className="cms-panel overflow-hidden">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Assignment submissions
-              </h3>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Track submissions and verify student work.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
+        <div className="space-y-5">
+          <div className="cms-panel overflow-hidden">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-4">
               <div>
-                <label className="cms-label">Class filter</label>
-                <select
-                  className={field}
-                  value={classFilter}
-                  onChange={(event) => {
-                    setClassFilter(event.target.value);
-                    setAssignmentPage(1);
-                  }}
-                >
-                  {assignmentClasses.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Assignment submissions
+                </h3>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Track submissions and verify student work.
+                </p>
               </div>
 
-              <div>
-                <label className="cms-label">Assignment filter</label>
-                <select
-                  className={field}
-                  value={assignmentFilter}
-                  onChange={(event) => {
-                    setAssignmentFilter(event.target.value);
-                    setAssignmentPage(1);
-                  }}
-                >
-                  <option value="All">All assignments</option>
-                  {assignments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-wrap gap-2">
+                <div>
+                  <label className="cms-label">Class filter</label>
+                  <select
+                    className={field}
+                    value={classFilter}
+                    onChange={(event) => {
+                      setClassFilter(event.target.value);
+                      setAssignmentPage(1);
+                    }}
+                  >
+                    {assignmentClasses.map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="cms-label">Assignment filter</label>
+                  <select
+                    className={field}
+                    value={assignmentFilter}
+                    onChange={(event) => {
+                      setAssignmentFilter(event.target.value);
+                      setAssignmentPage(1);
+                    }}
+                  >
+                    <option value="All">All assignments</option>
+                    {assignments.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Sr. No.</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Class</th>
-                  <th className="px-4 py-3">Assignment</th>
-                  <th className="px-4 py-3">Due date</th>
-                  <th className="px-4 py-3">Uploaded PDF</th>
-                  <th className="px-4 py-3">Submitted at</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Marks</th>
-                  <th className="px-4 py-3">Action</th>
-                </tr>
-              </thead>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1330px] text-left text-xs">
+                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Sr. No.</th>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Roll No.</th>
+                    <th className="px-4 py-3">Class</th>
+                    <th className="px-4 py-3">Assignment</th>
+                    <th className="px-4 py-3">Due date</th>
+                    <th className="px-4 py-3">Uploaded PDF</th>
+                    <th className="px-4 py-3">Submitted at</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Marks</th>
+                    <th className="px-6 py-5">Insert mark</th>
+                    <th className="px-4 py-3">Remark</th>
+                    <th className="px-4 py-3">Action</th>
+                  </tr>
+                </thead>
 
-              <tbody className="divide-y divide-slate-100">
-                {paginatedAssignmentRows.map((row, index) => {
-                  const submission = row.submission;
-                  const assignment = row.assignment;
+                <tbody className="divide-y divide-slate-100">
+                  {paginatedAssignmentRows.map((row, index) => {
+                    const submission = row.submission;
+                    const assignment = row.assignment;
 
-                  return (
-                    <tr key={row.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-semibold text-slate-500">
-                        {(assignmentPage - 1) * PAGE_SIZE + index + 1}
-                      </td>
+                    return (
+                      <tr key={row.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 font-semibold text-slate-500">
+                          {(assignmentPage - 1) * PAGE_SIZE + index + 1}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        <p className="font-bold text-slate-800">
+                        <td className="px-4 py-3 font-bold text-slate-800">
                           {row.student.name}
-                        </p>
-                        <p className="mt-1 text-[10px] text-slate-400">
-                          Roll: {row.student.rollNo || '—'}
-                        </p>
-                      </td>
+                        </td>
 
-                      <td className="px-4 py-3 text-slate-600">
-                        {row.student.className} · {row.student.section}
-                      </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {row.student.rollNo || '—'}
+                        </td>
 
-                      <td className="px-4 py-3 font-semibold text-slate-700">
-                        {assignment.title}
-                      </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {row.student.className}
+                        </td>
 
-                      <td className="px-4 py-3 text-slate-500">
-                        {assignment.dueDate || '—'}
-                      </td>
+                        <td className="px-4 py-3 font-semibold text-slate-700">
+                          {assignment.title}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        {submission?.fileData ? (
-                          <a
-                            href={submission.fileData}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-bold text-blue-600 hover:underline"
-                          >
-                            {submission.fileName || 'Open PDF'}
-                          </a>
-                        ) : (
-                          <span className="text-slate-400">Not uploaded</span>
-                        )}
-                      </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {assignment.dueDate || '—'}
+                        </td>
 
-                      <td className="px-4 py-3 text-slate-500">
-                        {submission?.submittedAt
-                          ? new Date(submission.submittedAt).toLocaleString()
-                          : '—'}
-                      </td>
+                        <td className="px-4 py-3">
+                          {submission?.fileData ? (
+                            <a
+                              href={submission.fileData}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-bold text-blue-600 hover:underline"
+                            >
+                              {submission.fileName || 'Open PDF'}
+                            </a>
+                          ) : (
+                            <span className="text-slate-400">Not uploaded</span>
+                          )}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${row.status === 'Verified'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : row.status === 'Submitted'
-                                ? 'bg-blue-50 text-blue-700'
-                                : 'bg-amber-50 text-amber-700'
+                        <td className="px-4 py-3 text-slate-500">
+                          {submission?.submittedAt
+                            ? new Date(submission.submittedAt).toLocaleString()
+                            : '—'}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                              row.status === 'Verified'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : row.status === 'Submitted'
+                                  ? 'bg-blue-50 text-blue-700'
+                                  : 'bg-amber-50 text-amber-700'
                             }`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
+                          >
+                            {row.status}
+                          </span>
+                        </td>
 
-                      <td className="px-4 py-3 font-bold text-slate-700">
-                        {submission?.marks != null
-                          ? `${submission.marks}/${assignment.maxMarks}`
-                          : '—'}
-                      </td>
+                        <td className="px-4 py-3 font-bold text-slate-700">
+                          {submission?.marks != null
+                            ? `${submission.marks}/${assignment.maxMarks}`
+                            : '—'}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        {submission ? (
-                          <div className="flex min-w-[230px] items-center gap-2">
+                        <td className="px-4 py-3">
+                          {submission ? (
                             <input
                               type="number"
                               min={0}
                               max={assignment.maxMarks}
                               placeholder={`0-${assignment.maxMarks}`}
-                              className={`${field} max-w-[75px]`}
+                              className={`${field} w-24`}
                               value={
                                 gradeDraft[submission.id]?.marks ??
                                 (submission.marks ?? '')
@@ -361,10 +364,16 @@ export function AssignmentsPage() {
                                 }))
                               }
                             />
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
 
+                        <td className="px-4 py-3">
+                          {submission ? (
                             <input
-                              placeholder="Feedback"
-                              className={`${field} max-w-[120px]`}
+                              placeholder="Remark for the student"
+                              className={`${field} min-w-[160px]`}
                               value={
                                 gradeDraft[submission.id]?.feedback ??
                                 submission.feedback
@@ -381,7 +390,13 @@ export function AssignmentsPage() {
                                 }))
                               }
                             />
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
 
+                        <td className="px-4 py-3">
+                          {submission ? (
                             <Button
                               size="sm"
                               onClick={() =>
@@ -390,86 +405,106 @@ export function AssignmentsPage() {
                             >
                               Save
                             </Button>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">Awaiting PDF</span>
-                        )}
+                          ) : (
+                            <span className="text-slate-400">Awaiting PDF</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {paginatedAssignmentRows.length === 0 && (
+                    <tr>
+                      <td colSpan={13} className="px-4 py-10 text-center text-slate-500">
+                        No assignment records match these filters.
                       </td>
                     </tr>
-                  );
-                })}
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-                {paginatedAssignmentRows.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
-                      No assignment records match these filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+              <p className="text-[11px] text-slate-500">
+                Showing {filteredAssignmentRows.length === 0 ? 0 : (assignmentPage - 1) * PAGE_SIZE + 1}
+                {' '}to{' '}
+                {Math.min(assignmentPage * PAGE_SIZE, filteredAssignmentRows.length)}
+                {' '}of {filteredAssignmentRows.length} records
+              </p>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-            <p className="text-[11px] text-slate-500">
-              Showing {filteredAssignmentRows.length === 0 ? 0 : (assignmentPage - 1) * PAGE_SIZE + 1}
-              {' '}to{' '}
-              {Math.min(assignmentPage * PAGE_SIZE, filteredAssignmentRows.length)}
-              {' '}of {filteredAssignmentRows.length} records
-            </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={assignmentPage <= 1}
+                  onClick={() => setAssignmentPage((page) => Math.max(1, page - 1))}
+                >
+                  Previous
+                </Button>
 
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={assignmentPage <= 1}
-                onClick={() => setAssignmentPage((page) => Math.max(1, page - 1))}
-              >
-                Previous
-              </Button>
+                <span className="text-[11px] font-bold text-slate-600">
+                  Page {assignmentPage} / {assignmentPageCount}
+                </span>
 
-              <span className="text-[11px] font-bold text-slate-600">
-                Page {assignmentPage} / {assignmentPageCount}
-              </span>
-
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={assignmentPage >= assignmentPageCount}
-                onClick={() =>
-                  setAssignmentPage((page) =>
-                    Math.min(assignmentPageCount, page + 1),
-                  )
-                }
-              >
-                Next
-              </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={assignmentPage >= assignmentPageCount}
+                  onClick={() =>
+                    setAssignmentPage((page) =>
+                      Math.min(assignmentPageCount, page + 1),
+                    )
+                  }
+                >
+                  Next
+                </Button>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
-            <p className="text-[11px] text-slate-500">
-              Manage assignment questions and delete assignments here.
-            </p>
-            {assignments.map((item) => (
-              <div key={item.id} className="flex items-center gap-2">
-                <span className="max-w-[180px] truncate text-xs font-semibold text-slate-700">
-                  {item.title}
-                </span>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                  onClick={() => {
-                    if (window.confirm(`Delete assignment "${item.title}"?`)) {
-                      void deleteAssignment(item.id);
-                    }
-                  }}
+          <div className="cms-panel space-y-3 p-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Assignment Management
+              </h3>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Manage assignment questions and delete assignments here.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {assignments.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
                 >
-                  Delete
-                </Button>
-              </div>
-            ))}
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-slate-900">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Class: {item.className} · Division/Section: {item.section || 'All'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Due date: {item.dueDate || '—'}
+                    </p>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      if (window.confirm(`Delete assignment "${item.title}"?`)) {
+                        void deleteAssignment(item.id);
+                      }
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
