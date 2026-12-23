@@ -708,6 +708,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications([]);
 
     void (async () => {
+      const role = String(currentUser?.role || '').toLowerCase();
+
+      // Student accounts must not call staff/admin-only bootstrap APIs.
+      // Student performance data is loaded separately by refreshPerformanceData().
+      if (role === 'student') {
+        setAccountSettingsHydrated(true);
+        return;
+      }
+
       const results = await Promise.allSettled([
         backendClient.getStudents(),
         backendClient.getParents(),
@@ -846,7 +855,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Keep local timetable cache if backend pull fails
       }
     })();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, currentUser?.role]);
 
   // Sync to local storage
   useEffect(() => {
@@ -2558,17 +2567,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           (data.submissions || []).map(mapPerformanceSubmission)
         );
 
+
         setQuizzes(
           (data.quizzes || []).map((quiz: any) => ({
             id: quiz.id,
             title: quiz.title,
-            className: '',
+            className: quiz.class_name || '',
             section: 'All',
             dueDate: quiz.end_time || '',
+            subjectName: quiz.subject_name || '—',
             start_time: quiz.start_time,
             end_time: quiz.end_time,
-            duration_minutes: quiz.duration_minutes,
-            total_marks: quiz.total_marks,
+            duration_minutes: Number(quiz.duration_minutes || 0),
+            total_marks: Number(quiz.total_marks || 0),
             questions: (quiz.questions || []).map((question: any) => ({
               id: question.id,
               prompt: question.question_text,
@@ -2580,6 +2591,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             createdAt: quiz.created_at || '',
           } as QuizItem))
         );
+
 
         setQuizAttempts(
           (data.quizzes || []).flatMap((quiz: any) =>
@@ -2802,63 +2814,63 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 
 
-  
-const publishQuizAttempt = async (id: string, feedback: string) => {
-  try {
-    if (!id?.trim()) {
-      throw new Error('Invalid quiz attempt ID.');
-    }
 
-    const response =
-      await backendClient.publishPerformanceQuizAttempt(id, feedback);
+  const publishQuizAttempt = async (id: string, feedback: string) => {
+    try {
+      if (!id?.trim()) {
+        throw new Error('Invalid quiz attempt ID.');
+      }
 
-    const publishedAttempt = response.data;
+      const response =
+        await backendClient.publishPerformanceQuizAttempt(id, feedback);
 
-    if (
-      !response.success ||
-      !publishedAttempt ||
-      publishedAttempt.id !== id ||
-      publishedAttempt.published !== true
-    ) {
-      throw new Error(
-        'Backend did not confirm that the quiz result was published.'
-      );
-    }
+      const publishedAttempt = response.data;
 
-    // Immediately update the selected attempt.
-    setQuizAttempts((previous) =>
-      previous.map((attempt) =>
-        attempt.id === id
-          ? {
+      if (
+        !response.success ||
+        !publishedAttempt ||
+        publishedAttempt.id !== id ||
+        publishedAttempt.published !== true
+      ) {
+        throw new Error(
+          'Backend did not confirm that the quiz result was published.'
+        );
+      }
+
+      // Immediately update the selected attempt.
+      setQuizAttempts((previous) =>
+        previous.map((attempt) =>
+          attempt.id === id
+            ? {
               ...attempt,
               published: true,
               feedback: publishedAttempt.feedback || '',
             }
-          : attempt
-      )
-    );
+            : attempt
+        )
+      );
 
-    // Fetch the latest records from Supabase.
-    await refreshPerformanceData();
+      // Fetch the latest records from Supabase.
+      await refreshPerformanceData();
 
-    showToast(
-      'Result published',
-      'The quiz result has been published successfully.',
-      'success'
-    );
+      showToast(
+        'Result published',
+        'The quiz result has been published successfully.',
+        'success'
+      );
 
-  } catch (error) {
-    console.error('Publish quiz attempt error:', error);
+    } catch (error) {
+      console.error('Publish quiz attempt error:', error);
 
-    showToast(
-      'Could not publish result',
-      error instanceof Error
-        ? error.message
-        : 'Something went wrong while publishing the result.',
-      'warning'
-    );
-  }
-};
+      showToast(
+        'Could not publish result',
+        error instanceof Error
+          ? error.message
+          : 'Something went wrong while publishing the result.',
+        'warning'
+      );
+    }
+  };
 
   const requestAttendance = (payload: { studentId: string; studentName: string; className: string; section: string; date: string; note: string }) => {
     const duplicate = attendanceRequests.find(

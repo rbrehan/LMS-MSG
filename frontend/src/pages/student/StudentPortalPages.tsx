@@ -65,7 +65,6 @@ function assignmentFor(item: any, student: any) {
 }
 
 export function StudentAssignmentsPage() {
-  const student = useMyStudent();
   const {
     assignments,
     submissions,
@@ -75,11 +74,9 @@ export function StudentAssignmentsPage() {
 
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  if (!student) return <MissingProfile />;
-
-  const mine = assignments.filter((item) =>
-    assignmentFor(item, student)
-  );
+  // The backend already returns assignments belonging to this
+  // authenticated student. Do not filter them using local student data.
+  const mine = assignments;
 
   const onFile = async (assignmentId: string, file?: File) => {
     if (!file) return;
@@ -124,12 +121,13 @@ export function StudentAssignmentsPage() {
 
       <section className="cms-panel min-w-0 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left text-xs">
+          <table className="w-full min-w-[980px] text-left text-xs">
             <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               <tr>
+                <th className="whitespace-nowrap p-4">Sr. no.</th>
                 <th className="whitespace-nowrap p-4">Assignment</th>
                 <th className="whitespace-nowrap p-4">Subject</th>
-                <th className="whitespace-nowrap p-4">Class / section</th>
+                <th className="whitespace-nowrap p-4">Class</th>
                 <th className="whitespace-nowrap p-4">Due date</th>
                 <th className="whitespace-nowrap p-4">Assignment PDF</th>
                 <th className="whitespace-nowrap p-4">Your submission</th>
@@ -139,11 +137,11 @@ export function StudentAssignmentsPage() {
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {mine.map((item: any) => {
+              {mine.map((item: any, index: number) => {
+                // Student performance endpoint already scopes submissions
+                // to the authenticated student.
                 const submission = submissions.find(
-                  (sub) =>
-                    sub.assignmentId === item.id &&
-                    sub.studentId === student.id
+                  (sub) => sub.assignmentId === item.id
                 );
 
                 return (
@@ -151,6 +149,10 @@ export function StudentAssignmentsPage() {
                     key={item.id}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                   >
+                    <td className="whitespace-nowrap p-4 font-mono text-slate-500 dark:text-slate-400">
+                      {index + 1}
+                    </td>
+
                     <td className="p-4 font-semibold text-slate-900 dark:text-white">
                       {item.title}
                     </td>
@@ -160,10 +162,7 @@ export function StudentAssignmentsPage() {
                     </td>
 
                     <td className="whitespace-nowrap p-4 text-slate-600 dark:text-slate-300">
-                      {item.className || student.className || "—"}
-                      {item.section && item.section !== "All"
-                        ? ` / ${item.section}`
-                        : ""}
+                      {item.className || "—"}
                     </td>
 
                     <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
@@ -251,7 +250,7 @@ export function StudentAssignmentsPage() {
               {!mine.length && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="p-8 text-center text-slate-500 dark:text-slate-400"
                   >
                     No assignments have been assigned to you yet.
@@ -361,11 +360,10 @@ export function StudentQuizzesPage() {
             Time remaining
           </p>
           <p
-            className={`text-lg font-extrabold tabular-nums ${
-              remainingSeconds < 60
+            className={`text-lg font-extrabold tabular-nums ${remainingSeconds < 60
                 ? "text-rose-600 dark:text-rose-400"
                 : "text-blue-700 dark:text-blue-400"
-            }`}
+              }`}
           >
             {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
           </p>
@@ -392,11 +390,10 @@ export function StudentQuizzesPage() {
                   (option: string, optionIndex: number) => (
                     <label
                       key={`${question.id}-${optionIndex}`}
-                      className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${
-                        answers[question.id] === optionIndex
+                      className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${answers[question.id] === optionIndex
                           ? "border-blue-500 bg-blue-50 dark:bg-blue-950/50"
                           : "border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
@@ -443,21 +440,22 @@ export function StudentQuizzesPage() {
 
       <section className="cms-panel min-w-0 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-xs">
+          <table className="w-full min-w-[950px] text-left text-xs">
             <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               <tr>
+                <th className="whitespace-nowrap p-4">Sr. No.</th>
                 <th className="whitespace-nowrap p-4">Quiz</th>
                 <th className="whitespace-nowrap p-4">Subject</th>
                 <th className="whitespace-nowrap p-4">Questions</th>
                 <th className="whitespace-nowrap p-4">Marks</th>
                 <th className="whitespace-nowrap p-4">Duration</th>
                 <th className="whitespace-nowrap p-4">Availability</th>
-                <th className="whitespace-nowrap p-4">Result / action</th>
+                <th className="whitespace-nowrap p-4">Result / Action</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {mine.map((quiz: any) => {
+              {mine.map((quiz: any, index: number) => {
                 const attempt = quizAttempts.find(
                   (item) =>
                     item.quizId === quiz.id &&
@@ -467,9 +465,7 @@ export function StudentQuizzesPage() {
                 const now = Date.now();
                 const starts = new Date(quiz.start_time).getTime();
                 const ends = new Date(quiz.end_time).getTime();
-
                 const available = now >= starts && now <= ends;
-
                 const status = attempt
                   ? "Attempted"
                   : now < starts
@@ -477,41 +473,60 @@ export function StudentQuizzesPage() {
                     : now > ends
                       ? "Closed"
                       : "Available";
-
+                const obtainedMarks = Number(attempt?.score ?? 0);
+                const totalMarks = Number(
+                  attempt?.total_marks ?? quiz.total_marks ?? 0
+                );
                 return (
                   <tr
                     key={quiz.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                    className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                   >
+                    {/* Serial number */}
+                    <td className="whitespace-nowrap p-4 font-semibold text-slate-700 dark:text-slate-200">
+                      {index + 1}
+                    </td>
+                    {/* Quiz title */}
                     <td className="p-4 font-semibold text-slate-900 dark:text-white">
                       {quiz.title}
                     </td>
-
+                    {/* Subject */}
                     <td className="whitespace-nowrap p-4 text-slate-600 dark:text-slate-300">
                       {quiz.subjectName || "—"}
                     </td>
-
+                    {/* Number of questions */}
                     <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
                       {quiz.questions?.length || 0}
                     </td>
-
-                    <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
-                      {quiz.total_marks ?? "—"}
+                    {/* Obtained / Total marks */}
+                    <td className="whitespace-nowrap p-4">
+                      {attempt?.published === true ? (
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                          {obtainedMarks} / {totalMarks}
+                        </span>
+                      ) : attempt ? (
+                        <span className="font-medium text-amber-600 dark:text-amber-400">
+                          Awaiting publication
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400">
+                          — / {Number(quiz.total_marks || 0)}
+                        </span>
+                      )}
                     </td>
-
+                    {/* Duration */}
                     <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
                       {quiz.duration_minutes} min
                     </td>
-
+                    {/* Availability */}
                     <td className="p-4">
                       <span
-                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-semibold ${
-                          attempt
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-semibold ${attempt
                             ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                             : available
                               ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                               : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-                        }`}
+                          }`}
                       >
                         {status}
                       </span>
@@ -526,7 +541,7 @@ export function StudentQuizzesPage() {
                           : "—"}
                       </p>
                     </td>
-
+                    {/* Result / Action */}
                     <td className="p-4">
                       {attempt ? (
                         <div className="space-y-1">
@@ -534,14 +549,18 @@ export function StudentQuizzesPage() {
                             Submitted
                           </span>
 
-                          <p className="whitespace-nowrap text-slate-500 dark:text-slate-400">
-                            {attempt.published
-                              ? `Marks: ${attempt.score}/${attempt.total_marks ?? quiz.total_marks}`
-                              : "Result awaiting publication"}
-                          </p>
+                          {attempt.published === true ? (
+                            <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              Result published
+                            </p>
+                          ) : (
+                            <p className="text-amber-600 dark:text-amber-400">
+                              Result awaiting publication
+                            </p>
+                          )}
 
-                          {attempt.feedback ? (
-                            <p className="break-words text-slate-500 dark:text-slate-400">
+                          {attempt.published === true && attempt.feedback ? (
+                            <p className="max-w-[220px] break-words text-slate-500 dark:text-slate-400">
                               {attempt.feedback}
                             </p>
                           ) : null}
@@ -568,10 +587,10 @@ export function StudentQuizzesPage() {
               {!mine.length && (
                 <tr>
                   <td
-                    colSpan={7}
-                    className="p-8 text-center text-slate-500 dark:text-slate-400"
+                    colSpan={8}
+                    className="px-4 py-10 text-center text-slate-500 dark:text-slate-400"
                   >
-                    No published quizzes are available for your class.
+                    No quizzes have been assigned to you yet.
                   </td>
                 </tr>
               )}
@@ -706,13 +725,12 @@ export function StudentFeesPage() {
 
                     <td className="whitespace-nowrap p-4">
                       <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
-                          status === "Paid"
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${status === "Paid"
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                             : status === "Partial"
                               ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
                               : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                        }`}
+                          }`}
                       >
                         {status}
                       </span>
