@@ -552,10 +552,10 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
             </div>
 
             <div>
-              <label className="cms-label">School timing (Mondayâ€“Friday)</label>
+              <label className="cms-label">School timing (Monday-Friday)</label>
               <input
                 className={field}
-                placeholder="e.g. 8:00 AM â€“ 2:00 PM"
+                placeholder="e.g. 8:00 AM - 2:00 PM"
                 value={formData.weekdaySchoolTiming}
                 onChange={(e) =>
                   setFormData((p) => ({ ...p, weekdaySchoolTiming: e.target.value }))
@@ -567,7 +567,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
               <label className="cms-label">School timing (Saturday)</label>
               <input
                 className={field}
-                placeholder="e.g. 8:00 AM â€“ 12:00 PM"
+                placeholder="e.g. 8:00 AM - 12:00 PM"
                 value={formData.saturdaySchoolTiming}
                 onChange={(e) =>
                   setFormData((p) => ({ ...p, saturdaySchoolTiming: e.target.value }))
@@ -638,7 +638,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="cms-label">Annual fee (â‚¹)</label>
+              <label className="cms-label">Annual fee </label>
               <input
                 type="number"
                 className={field}
