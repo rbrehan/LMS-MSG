@@ -25,7 +25,6 @@ export interface Student {
   parentName: string;
   parentPhone: string;
   parentEmail: string;
-  parentOccupation: string;
   address: string;
   avatar: string;
   status: 'Active' | 'Inactive' | 'Suspended';
@@ -51,14 +50,6 @@ export interface Student {
   // Subject enrolment
   subjectIds?: string[];
   subjectNames?: string[];
-
-  // School academic details
-  schoolName?: string;
-  schoolStandard?: string;
-  schoolDivision?: string;
-  weekdaySchoolTiming?: string;
-  saturdaySchoolTiming?: string;
-  academicLevel?: 'Low' | 'Medium' | 'High' | '';
 }
 
 export interface Parent {

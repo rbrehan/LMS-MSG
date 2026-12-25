@@ -1151,13 +1151,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const created = await backendClient.createStudent(studentData);
       setStudents(prev => [created, ...prev.filter(s => s.id !== created.id)]);
 
-      try {
-        const updatedParents = await backendClient.getParents();
-        setParents(updatedParents);
-      } catch (error) {
-        console.error('Could not refresh parent records:', error);
-      }
-
       addActivity({
         description: `New student ${created.name} admitted in ${created.className || studentData.className}`,
         timestamp: 'Just now',
@@ -1215,12 +1208,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const saved = await backendClient.updateStudent(id, updated);
       setStudents(prev => prev.map(s => (s.id === id ? { ...s, ...saved } : s)));
-      try {
-        const updatedParents = await backendClient.getParents();
-        setParents(updatedParents);
-      } catch (error) {
-        console.error('Could not refresh parent records:', error);
-      }
       logAuditAction(`Updated Student Record (${id})`, 'Students Subsystem', `Synced to backend.`);
       showToast('Student Updated', 'Student profile updated on backend.', 'info');
     } catch (err: unknown) {

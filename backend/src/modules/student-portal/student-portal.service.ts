@@ -1,4 +1,3 @@
-
 import { supabaseAdmin } from "../../config/supabase";
 
 const STUDENT_COLUMNS = `
@@ -12,26 +11,18 @@ const STUDENT_COLUMNS = `
   address,
   class_id,
   batch_id,
-  parent_id,
   profile_photo_url,
   status,
   admission_date,
-  date_of_birth,
-  school_name,
-  school_standard,
-  school_division,
-  weekday_school_timing,
-  saturday_school_timing,
-  academic_level,
-  subject_names,
-  blood_group,
-  emergency_contact
+  date_of_birth
 `;
 
 async function getStudentIdentity(
   authUserId: string,
   accountId: string
 ) {
+  // Prefer explicit FK disambiguation so PostgREST doesn't fail on multiple FKs.
+  // Replace `student_auth_links_student_id_fkey` if your DB uses a different constraint name.
   let student: any = null;
 
   const { data, error } = await supabaseAdmin
@@ -47,7 +38,7 @@ async function getStudentIdentity(
     .maybeSingle();
 
   if (error) {
-    // Fallback when the explicit relationship name differs.
+    // Fallback if the FK hint name doesn't match or `students.student_id` differs from `students.id`
     const { data: link, error: linkError } = await supabaseAdmin
       .from("student_auth_links")
       .select("student_id")
@@ -56,7 +47,6 @@ async function getStudentIdentity(
       .maybeSingle();
 
     if (linkError) throw linkError;
-
     if (!link?.student_id) {
       throw new Error("Student account is not linked to a student.");
     }
@@ -69,16 +59,12 @@ async function getStudentIdentity(
       .maybeSingle();
 
     if (byIdError) throw byIdError;
-
     student = byId;
   } else {
     if (!data) {
       throw new Error("Student account is not linked to a student.");
     }
-
-    student = Array.isArray(data.students)
-      ? data.students[0]
-      : data.students;
+    student = Array.isArray(data.students) ? data.students[0] : data.students;
   }
 
   if (!student || student.account_id !== accountId) {
@@ -102,40 +88,10 @@ async function getStudentIdentity(
     throw new Error("Student access is disabled.");
   }
 
-  // Parent information is stored in the parents table,
-  // not directly in the students table.
-  let parent = null;
-
-  if (student.parent_id) {
-    const { data: parentData, error: parentError } = await supabaseAdmin
-      .from("parents")
-      .select("id, name, email, phone, alternate_phone, occupation, address")
-      .eq("id", student.parent_id)
-      .eq("account_id", accountId)
-      .maybeSingle();
-
-    if (parentError) throw parentError;
-
-    parent = parentData;
-  }
-
-  // Preserve the existing student response structure while
-  // exposing parent details expected by the student frontend.
-  return {
-    ...student,
-    parent_name: parent?.name || "",
-    parent_phone: parent?.phone || "",
-    parent_email: parent?.email || "",
-    parent_alternate_phone: parent?.alternate_phone || "",
-    parent_occupation: parent?.occupation || "",
-    parent_address: parent?.address || ""
-  };
+  return student;
 }
 
-async function getPortalStudent(
-  authUserId: string,
-  accountId: string
-) {
+async function getPortalStudent(authUserId: string, accountId: string) {
   return getStudentIdentity(authUserId, accountId);
 }
 

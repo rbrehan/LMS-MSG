@@ -619,7 +619,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
       {/* Student Directory Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1450px] text-left text-xs">
+          <table className="w-full min-w-[960px] text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60">
               <tr>
                 <th className="w-16 px-4 py-3.5">Sr. No.</th>
@@ -627,8 +627,6 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                 <th className="px-3 py-3.5">Admission No / Roll</th>
                 <th className="px-3 py-3.5">Admission Date</th>
                 <th className="px-3 py-3.5">Class</th>
-                <th className="px-3 py-3.5">School Details</th>
-                <th className="px-3 py-3.5">Academic Level</th>
                 <th className="px-3 py-3.5">Subjects</th>
                 <th className="px-3 py-3.5">Guardian</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
@@ -638,7 +636,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-0">
+                  <td colSpan={8} className="p-0">
                     <EmptyState
                       icon={<GraduationCap className="h-7 w-7" />}
                       title="No student records found"
@@ -657,6 +655,8 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                 </tr>
               ) : (
                 paginatedStudents.map((student, index) => {
+                  const subjectBadges = getStudentSubjectBadges(student);
+
                   return (
                     <tr
                       key={student.id}
@@ -712,53 +712,21 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                       </td>
 
                       <td className="px-3 py-3">
-                        <div className="min-w-[190px] space-y-1 text-[11px]">
-                          <p className="font-semibold text-slate-800 dark:text-slate-200">
-                            {student.schoolName || '—'}
-                          </p>
-                          <p className="text-slate-500">
-                            Std. {student.schoolStandard || '—'} / Division{' '}
-                            {student.schoolDivision || '—'}
-                          </p>
-                          <p className="text-slate-500">
-                            Mon–Fri: {student.weekdaySchoolTiming || '—'}
-                          </p>
-                          <p className="text-slate-500">
-                            Saturday: {student.saturdaySchoolTiming || '—'}
-                          </p>
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                            student.academicLevel === 'High'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : student.academicLevel === 'Medium'
-                                ? 'bg-blue-50 text-blue-700'
-                                : student.academicLevel === 'Low'
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {student.academicLevel || 'Not assigned'}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        <div className="flex max-w-[200px] flex-wrap gap-1">
-                          {(student.subjectNames || []).map((subject, i) => (
-                            <span
-                              key={`${student.id}-subject-${i}`}
-                              className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                            >
-                              {subject}
-                            </span>
-                          ))}
-                          {!student.subjectNames?.length && (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </div>
+                        {subjectBadges.length > 0 ? (
+                          <div className="flex max-w-[200px] flex-wrap gap-1">
+                            {subjectBadges.map(badge => (
+                              <span
+                                key={badge.id}
+                                title={badge.label}
+                                className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                              >
+                                {badge.shortform}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
 
                       <td className="px-3 py-3">
