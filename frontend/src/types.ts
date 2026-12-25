@@ -37,6 +37,19 @@ export interface Student {
   attendanceRate: number;
   loginEmail?: string;
 
+  // Parent details
+  parentOccupation?: string;
+
+  // Previous school details
+  schoolName?: string;
+  schoolStandard?: string;
+  schoolDivision?: string;
+  weekdaySchoolTiming?: string;
+  saturdaySchoolTiming?: string;
+
+  // Academic classification
+  academicLevel?: string;
+
   // Admission reference details
   referralSource?: string;
   referenceName?: string;

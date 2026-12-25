@@ -21,6 +21,7 @@ const schema = z.object({
   parentName: z.string().trim().optional(),
   parentPhone: z.string().trim().optional(),
   parentEmail: z.string().trim().email().optional().or(z.literal("")),
+  parentOccupation: z.string().trim().max(120).optional(),
   address: z.string().trim().optional(),
   avatar: z.string().trim().optional(),
   status: z.enum(["Active", "Inactive", "Suspended"]).optional(),
@@ -38,6 +39,11 @@ const schema = z.object({
   hasSiblingEnrolled: z.boolean().optional(),
   siblingStudentId: z.string().uuid().optional().or(z.literal("")),
   schoolName: z.string().trim().optional(),
+  schoolStandard: z.string().trim().optional(),
+  schoolDivision: z.string().trim().optional(),
+  weekdaySchoolTiming: z.string().trim().optional(),
+  saturdaySchoolTiming: z.string().trim().optional(),
+  academicLevel: z.enum(["Low", "Medium", "High"]).optional().or(z.literal("")),
   schoolMarks: z.coerce.number().optional(),
   schoolMarksMax: z.coerce.number().optional(),
   admissionCategory: z.string().trim().optional(),
@@ -59,6 +65,8 @@ function normalize(body: any) {
     parentName: body.parentName ?? body.parent_name,
     parentPhone: body.parentPhone ?? body.parent_phone,
     parentEmail: body.parentEmail ?? body.parent_email,
+    parentOccupation:
+      body.parentOccupation ?? body.parent_occupation ?? "",
     address: body.address,
     avatar: body.avatar ?? body.profile_photo_url,
     status: body.status
@@ -82,6 +90,13 @@ function normalize(body: any) {
     hasSiblingEnrolled: body.hasSiblingEnrolled ?? body.has_sibling_enrolled,
     siblingStudentId: body.siblingStudentId ?? body.sibling_student_id,
     schoolName: body.schoolName ?? body.school_name,
+    schoolStandard: body.schoolStandard ?? body.school_standard,
+    schoolDivision: body.schoolDivision ?? body.school_division,
+    weekdaySchoolTiming:
+      body.weekdaySchoolTiming ?? body.weekday_school_timing,
+    saturdaySchoolTiming:
+      body.saturdaySchoolTiming ?? body.saturday_school_timing,
+    academicLevel: body.academicLevel ?? body.academic_level,
     schoolMarks: body.schoolMarks ?? body.school_marks,
     schoolMarksMax: body.schoolMarksMax ?? body.school_marks_max,
     admissionCategory: body.admissionCategory ?? body.admission_category,
@@ -107,6 +122,7 @@ function toApiStudent(row: any, parent?: any, classRow?: any, batch?: any) {
     parent_name: parent?.name || "",
     parent_phone: parent?.phone || "",
     parent_email: parent?.email || "",
+    parent_occupation: parent?.occupation || "",
     address: row.address || parent?.address || "",
     profile_photo_url: row.profile_photo_url || "",
     status: row.status || "active",
@@ -124,6 +140,11 @@ function toApiStudent(row: any, parent?: any, classRow?: any, batch?: any) {
     has_sibling_enrolled: Boolean(row.has_sibling_enrolled),
     sibling_student_id: row.sibling_student_id || "",
     school_name: row.school_name || "",
+    school_standard: row.school_standard || "",
+    school_division: row.school_division || "",
+    weekday_school_timing: row.weekday_school_timing || "",
+    saturday_school_timing: row.saturday_school_timing || "",
+    academic_level: row.academic_level || "",
     school_marks: row.school_marks,
     school_marks_max: row.school_marks_max,
     admission_category: row.admission_category || "regular",
@@ -169,10 +190,10 @@ async function enrich(rows: any[], accountId: string) {
       : Promise.resolve({ data: [], error: null }),
     studentIds.length
       ? supabaseAdmin
-          .from("student_subjects")
-          .select("student_id, subject_id")
-          .eq("account_id", accountId)
-          .in("student_id", studentIds)
+        .from("student_subjects")
+        .select("student_id, subject_id")
+        .eq("account_id", accountId)
+        .in("student_id", studentIds)
       : Promise.resolve({ data: [], error: null })
   ]);
 
@@ -247,6 +268,7 @@ async function saveParent(accountId: string, input: any, existingParentId?: stri
     name: input.parentName,
     email: input.parentEmail || null,
     phone: input.parentPhone || null,
+    occupation: input.parentOccupation || null,
     address: input.address || null
   };
 
@@ -340,6 +362,11 @@ router.post("/", async (req, res) => {
       has_sibling_enrolled: input.hasSiblingEnrolled ?? false,
       sibling_student_id: input.siblingStudentId || null,
       school_name: input.schoolName || null,
+      school_standard: input.schoolStandard || null,
+      school_division: input.schoolDivision || null,
+      weekday_school_timing: input.weekdaySchoolTiming || null,
+      saturday_school_timing: input.saturdaySchoolTiming || null,
+      academic_level: input.academicLevel || null,
       school_marks: input.schoolMarks ?? null,
       school_marks_max: input.schoolMarksMax ?? null,
       admission_category: input.admissionCategory || "regular",
@@ -402,6 +429,10 @@ router.put("/:id", async (req, res) => {
       referenceName: "reference_name", referencePhone: "reference_phone",
       referenceRelation: "reference_relation", hasSiblingEnrolled: "has_sibling_enrolled",
       siblingStudentId: "sibling_student_id", schoolName: "school_name",
+      schoolStandard: "school_standard", schoolDivision: "school_division",
+      weekdaySchoolTiming: "weekday_school_timing",
+      saturdaySchoolTiming: "saturday_school_timing",
+      academicLevel: "academic_level",
       schoolMarks: "school_marks", schoolMarksMax: "school_marks_max",
       admissionCategory: "admission_category", subjectNames: "subject_names"
     };
@@ -426,8 +457,20 @@ router.put("/:id", async (req, res) => {
       update.batch_id = batch?.id || null;
     }
 
-    if (input.parentName !== undefined) {
-      update.parent_id = await saveParent(accountId, input, existing.parent_id);
+    if (
+      input.parentName !== undefined ||
+      input.parentPhone !== undefined ||
+      input.parentEmail !== undefined ||
+      input.parentOccupation !== undefined
+    ) {
+      update.parent_id = await saveParent(
+        accountId,
+        {
+          ...input,
+          parentName: input.parentName ?? undefined,
+        },
+        existing.parent_id
+      );
     }
 
     if (input.siblingStudentId) {

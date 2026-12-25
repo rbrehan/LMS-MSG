@@ -137,10 +137,9 @@ export function EditStudentModal({
                 {textField("Parent / guardian", "parentName")}
                 {textField("Parent phone", "parentPhone")}
                 {textField("Parent email", "parentEmail", "email")}
+                {textField("Parent occupation", "parentOccupation")}
                 {textField("Blood group", "bloodGroup")}
                 {textField("Emergency contact", "emergencyContact")}
-                {textField("Annual fee", "totalFee", "number")}
-                {textField("Fee paid", "paidFee", "number")}
                 {textField("Student email", "loginEmail", "email")}
                 <label className="block space-y-1">
                     <span className="cms-label">Gender</span>
@@ -166,6 +165,61 @@ export function EditStudentModal({
                         ]}
                     />
                 </label>
+
+                {/* Student Academic Details */}
+                <div className="sm:col-span-2 mt-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+                    <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Student Academic Details
+                    </h3>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {textField("School name", "schoolName")}
+                        {textField("Standard (Std.)", "schoolStandard")}
+                        {textField("Division", "schoolDivision")}
+                        {textField("School timing (Monday–Friday)", "weekdaySchoolTiming")}
+                        {textField("School timing (Saturday)", "saturdaySchoolTiming")}
+
+                        <label className="block space-y-1">
+                            <span className="cms-label">Academic level</span>
+                            <Select
+                                value={String(form.academicLevel || "")}
+                                onChange={(value) =>
+                                    setForm((p) => ({
+                                        ...p,
+                                        academicLevel: value as Student["academicLevel"],
+                                    }))
+                                }
+                                options={[
+                                    { value: "", label: "Select academic level" },
+                                    { value: "Low", label: "Low" },
+                                    { value: "Medium", label: "Medium" },
+                                    { value: "High", label: "High" },
+                                ]}
+                            />
+                        </label>
+
+                        <label className="block space-y-1 sm:col-span-2">
+                            <span className="cms-label">Subjects</span>
+                            <input
+                                className={field}
+                                placeholder="Mathematics, Science, English"
+                                value={(form.subjectNames || []).join(", ")}
+                                onChange={(e) =>
+                                    setForm((p) => ({
+                                        ...p,
+                                        subjectNames: e.target.value
+                                            .split(",")
+                                            .map((v) => v.trim())
+                                            .filter(Boolean),
+                                    }))
+                                }
+                            />
+                        </label>
+                    </div>
+                </div>
+
+                {textField("Annual fee", "totalFee", "number")}
+                {textField("Fee paid", "paidFee", "number")}
                 <label className="block space-y-1">
                     <span className="cms-label">Fee status</span>
                     <Select
@@ -253,7 +307,7 @@ export function EditStudentModal({
                 </div>
 
                 {/* Subject Enrolment */}
-                <div className="sm:col-span-2 border-t border-slate-100 pt-4 space-y-3">
+                {/* <div className="sm:col-span-2 border-t border-slate-100 pt-4 space-y-3">
                     <h3 className="text-sm font-bold text-slate-800">
                         Subject Enrolment
                     </h3>
@@ -286,7 +340,7 @@ export function EditStudentModal({
                             </label>
                         ))}
                     </div>
-                </div>
+                </div> */}
 
                 <div className="sm:col-span-2">
                     <label className="cms-label">

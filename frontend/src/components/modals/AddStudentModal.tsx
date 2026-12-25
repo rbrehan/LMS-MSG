@@ -31,6 +31,7 @@ function buildInitial(yearPrefix: string) {
     parentName: '',
     parentPhone: '',
     parentEmail: '',
+    parentOccupation: '',
     address: '',
     bloodGroup: 'B+',
     emergencyContact: '',
@@ -47,6 +48,12 @@ function buildInitial(yearPrefix: string) {
     referenceRelation: '',
     hasSiblingEnrolled: false,
     siblingStudentId: '',
+    schoolName: '',
+    schoolStandard: '',
+    schoolDivision: '',
+    weekdaySchoolTiming: '',
+    saturdaySchoolTiming: '',
+    academicLevel: '' as '' | 'Low' | 'Medium' | 'High',
     subjectIds: [] as string[],
     subjectNames: [] as string[],
   };
@@ -83,11 +90,12 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
   }, [photoFile]);
 
   useEffect(() => {
-    if (open) {
-      setFormData(buildInitial(yearPrefix));
-      setLoginEmail('');
-      setPhotoFile(null);
-    }
+    if (!open) return;
+
+    setFormData(buildInitial(yearPrefix));
+    setLoginEmail('');
+
+    setPhotoFile(null);
   }, [open, yearPrefix]);
 
   const field =
@@ -113,15 +121,20 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
     setSaving(true);
 
     try {
-      const selectedSubjectNames = (subjects || [])
-        .filter((subj) => formData.subjectIds.includes(subj.id))
-        .map((subj) => subj.name);
+      const selectedSubjectNames = [
+        ...new Set([
+          ...(formData.subjectNames || []),
+          ...(subjects || [])
+            .filter((subj) => formData.subjectIds.includes(subj.id))
+            .map((subj) => subj.name),
+        ]),
+      ];
 
       const created = await addStudent({
         ...formData,
         name: formData.name.trim(),
         parentName: formData.parentName.trim(),
-        rollNo: formData.rollNo || '—',
+        rollNo: formData.rollNo || 'â€”',
         loginEmail: loginEmail.trim().toLowerCase() || undefined,
         referenceName: formData.referenceName.trim() || undefined,
         referencePhone: formData.referencePhone.trim() || undefined,
@@ -168,7 +181,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
       onClose={onClose}
       size="xl"
       title="Admit New Student"
-      description="Quick enrollment — academic details, guardian contact, references, subjects, and fee baseline"
+      description="Quick enrollment â€” academic details, guardian contact, references, subjects, and fee baseline"
       icon={<UserPlus className="h-5 w-5" />}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
@@ -181,7 +194,7 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
             disabled={saving}
             className="w-full sm:w-auto"
           >
-            {saving ? 'Saving…' : 'Admit Student'}
+            {saving ? 'Savingâ€¦' : 'Admit Student'}
           </Button>
         </div>
       }
@@ -270,6 +283,31 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
               />
             </div>
+
+            <div>
+              <label className="cms-label">Blood group</label>
+              <input
+                className={field}
+                placeholder="e.g. B+"
+                value={formData.bloodGroup}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, bloodGroup: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Emergency contact</label>
+              <input
+                className={field}
+                type="tel"
+                placeholder="Emergency contact number"
+                value={formData.emergencyContact}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, emergencyContact: e.target.value }))
+                }
+              />
+            </div>
           </div>
 
           <div className="pt-1">
@@ -345,6 +383,22 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
                 placeholder="guardian@example.com"
                 value={formData.parentEmail}
                 onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Parent Occupation</label>
+              <input
+                type="text"
+                className={field}
+                placeholder="e.g. Business, Teacher, Engineer"
+                value={formData.parentOccupation}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    parentOccupation: e.target.value,
+                  })
+                }
               />
             </div>
 
@@ -451,6 +505,97 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
           </div>
         </section>
 
+        {/* Student Academic Details */}
+        <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+              Student Academic Details
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="cms-label">School name</label>
+              <input
+                className={field}
+                placeholder="Enter school name"
+                value={formData.schoolName}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, schoolName: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Standard (Std.)</label>
+              <input
+                className={field}
+                placeholder="e.g. 10th"
+                value={formData.schoolStandard}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, schoolStandard: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Division</label>
+              <input
+                className={field}
+                placeholder="e.g. A"
+                value={formData.schoolDivision}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, schoolDivision: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">School timing (Mondayâ€“Friday)</label>
+              <input
+                className={field}
+                placeholder="e.g. 8:00 AM â€“ 2:00 PM"
+                value={formData.weekdaySchoolTiming}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, weekdaySchoolTiming: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">School timing (Saturday)</label>
+              <input
+                className={field}
+                placeholder="e.g. 8:00 AM â€“ 12:00 PM"
+                value={formData.saturdaySchoolTiming}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, saturdaySchoolTiming: e.target.value }))
+                }
+              />
+            </div>
+
+            <div>
+              <label className="cms-label">Academic level</label>
+              <Select
+                value={formData.academicLevel}
+                onChange={(value) =>
+                  setFormData((p) => ({
+                    ...p,
+                    academicLevel: value as '' | 'Low' | 'Medium' | 'High',
+                  }))
+                }
+                options={[
+                  { value: '', label: 'Select academic level' },
+                  { value: 'Low', label: 'Low' },
+                  { value: 'Medium', label: 'Medium' },
+                  { value: 'High', label: 'High' },
+                ]}
+              />
+            </div>
+          </div>
+        </section>
+
         {/* Subject Enrolment */}
         <section className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -460,33 +605,25 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {(subjects || []).map((subject) => (
-              <label
-                key={subject.id}
-                className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 p-3 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
-              >
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500/30"
-                  checked={formData.subjectIds.includes(subject.id)}
-                  onChange={(e) => {
-                    setFormData((prev) => {
-                      const ids = prev.subjectIds || [];
-                      return {
-                        ...prev,
-                        subjectIds: e.target.checked
-                          ? [...ids, subject.id]
-                          : ids.filter((id) => id !== subject.id),
-                      };
-                    });
-                  }}
-                />
-                <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  {subject.name}
-                </span>
-              </label>
-            ))}
+          <div>
+            <label className="cms-label">Subjects</label>
+            <input
+              className={field}
+              placeholder="Enter subjects separated by commas"
+              value={(formData.subjectNames || []).join(', ')}
+              onChange={(e) =>
+                setFormData((p) => ({
+                  ...p,
+                  subjectNames: e.target.value
+                    .split(',')
+                    .map((subject) => subject.trim())
+                    .filter(Boolean),
+                }))
+              }
+            />
+            <p className="mt-1 text-[10px] text-slate-500">
+              Example: Mathematics, Science, English
+            </p>
           </div>
         </section>
 
@@ -501,34 +638,13 @@ export function AddStudentModal({ open, onClose }: AddStudentModalProps) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="cms-label">Annual fee (₹)</label>
+              <label className="cms-label">Annual fee (â‚¹)</label>
               <input
                 type="number"
                 className={field}
                 value={formData.totalFee}
                 onChange={(e) =>
                   setFormData({ ...formData, totalFee: Number(e.target.value) })
-                }
-              />
-            </div>
-
-            <div>
-              <label className="cms-label">Blood group</label>
-              <input
-                className={field}
-                value={formData.bloodGroup}
-                onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
-              />
-            </div>
-
-            <div className="sm:col-span-2 lg:col-span-1">
-              <label className="cms-label">Emergency contact</label>
-              <input
-                className={field}
-                placeholder="Alternate phone"
-                value={formData.emergencyContact}
-                onChange={(e) =>
-                  setFormData({ ...formData, emergencyContact: e.target.value })
                 }
               />
             </div>
