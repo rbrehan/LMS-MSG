@@ -27,25 +27,58 @@ function assertStaff(actor: AuthActor) {
   }
 }
 
+
 async function studentForAuth(authUserId: string, accountId: string) {
-  const { data, error } = await supabaseAdmin
+  // Step 1: Resolve the authenticated user through the explicit mapping.
+  const { data: link, error: linkError } = await supabaseAdmin
     .from("student_auth_links")
-    .select(`
-      student_id,
-      students!inner (
-        id, account_id, name, class_id, status
-      )
-    `)
+    .select("student_id")
     .eq("auth_user_id", authUserId)
     .eq("account_id", accountId)
     .maybeSingle();
 
-  if (error) throw error;
-  if (!data) fail("Your login is not linked to a student.");
+  if (linkError) throw linkError;
 
-  const student = Array.isArray(data.students) ? data.students[0] : data.students;
-  if (!student || student.account_id !== accountId) fail("Student account mismatch.");
-  if (String(student.status).toLowerCase() !== "active") fail("Student account is inactive.");
+  if (!link?.student_id) {
+    fail("Student profile is not linked to this account.");
+  }
+
+  // Step 2: Resolve the actual student record.
+  // Avoid ambiguous PostgREST relationship joins.
+  const { data: student, error: studentError } = await supabaseAdmin
+    .from("students")
+    .select("id, account_id, name, class_id, status")
+    .eq("id", link.student_id)
+    .eq("account_id", accountId)
+    .maybeSingle();
+
+  if (studentError) throw studentError;
+
+  if (!student) {
+    fail("The linked student record could not be found.");
+  }
+
+  // Step 3: Verify the authenticated profile.
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .select("id, account_id, role, is_active")
+    .eq("id", authUserId)
+    .eq("account_id", accountId)
+    .maybeSingle();
+
+  if (profileError) throw profileError;
+
+  if (
+    !profile ||
+    profile.role !== "student" ||
+    !profile.is_active
+  ) {
+    fail("Student account is inactive or unauthorized.");
+  }
+
+  if (String(student.status).toLowerCase() !== "active") {
+    fail("Student account is inactive.");
+  }
 
   return student;
 }

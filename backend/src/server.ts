@@ -21,6 +21,8 @@ import notificationRoutes from "./modules/notifications/notifications.routes";
 import expenseRoutes from "./modules/expenses.routes";
 import profileRoutes from "./modules/profile/profile.routes";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes";
+import parentAdmissionRoutes from "./modules/parent-admission.routes";
+import publicParentFeedbackRoutes from "./modules/public-parent-feedback.routes";
 
 import timetableRoutes, {
   periodsRouter,
@@ -40,6 +42,13 @@ app.use(
 );
 
 app.use(express.json({ limit: "8mb" }));
+// PUBLIC PARENT FEEDBACK ROUTES
+// Must be registered before broad routes such as app.use("/api", feesRoutes).
+// These endpoints use the unique share token, not staff authentication.
+app.use(
+  "/api/parent-management/public/feedback",
+  publicParentFeedbackRoutes
+);
 
 // Health check
 app.get("/api/health", async (_req, res) => {
@@ -81,6 +90,8 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+// Protected parent management routes.
+app.use("/api/parent-management", parentAdmissionRoutes);
 
 // 404 handler
 app.use((_req, res) => {

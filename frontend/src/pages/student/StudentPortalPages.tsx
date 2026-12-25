@@ -266,7 +266,6 @@ export function StudentAssignmentsPage() {
 }
 
 export function StudentQuizzesPage() {
-  const student = useMyStudent();
   const { quizzes, quizAttempts, refreshPerformanceData, showToast } = useApp();
 
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null);
@@ -293,8 +292,6 @@ export function StudentQuizzesPage() {
   }, [activeSession]);
 
   const mine = useMemo(() => quizzes, [quizzes]);
-
-  if (!student) return <MissingProfile />;
 
   const startQuiz = async (quizId: string) => {
     setBusy(true);
@@ -457,9 +454,7 @@ export function StudentQuizzesPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {mine.map((quiz: any, index: number) => {
                 const attempt = quizAttempts.find(
-                  (item) =>
-                    item.quizId === quiz.id &&
-                    item.studentId === student.id
+                  (item) => item.quizId === quiz.id
                 );
 
                 const now = Date.now();

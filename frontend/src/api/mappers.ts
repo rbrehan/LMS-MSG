@@ -81,6 +81,7 @@ export function mapBackendStudent(row: BackendRow): Student {
     parentName: readString(row, 'parent_name', 'parentName'),
     parentPhone: readString(row, 'parent_phone', 'parentPhone'),
     parentEmail: readString(row, 'parent_email', 'parentEmail'),
+    parentOccupation: readString(row, 'parent_occupation', 'parentOccupation'),
     address: readString(row, 'address'),
     avatar: readString(row, 'profile_photo_url', 'avatar'),
     status: statusRaw === 'inactive' ? 'Inactive' : statusRaw === 'suspended' ? 'Suspended' : 'Active',
@@ -111,9 +112,27 @@ export function mapBackendStudent(row: BackendRow): Student {
     subjectNames: Array.isArray(row.subject_names)
       ? row.subject_names.filter((x): x is string => typeof x === 'string')
       : [],
+
+    schoolName: readString(row, 'school_name', 'schoolName'),
+    schoolStandard: readString(row, 'school_standard', 'schoolStandard'),
+    schoolDivision: readString(row, 'school_division', 'schoolDivision'),
+    weekdaySchoolTiming: readString(
+      row,
+      'weekday_school_timing',
+      'weekdaySchoolTiming',
+    ),
+    saturdaySchoolTiming: readString(
+      row,
+      'saturday_school_timing',
+      'saturdaySchoolTiming',
+    ),
+    academicLevel: readString(row, 'academic_level', 'academicLevel') as
+      | 'Low'
+      | 'Medium'
+      | 'High'
+      | '',
   };
 }
-
 
 export function toBackendStudentPayload(
   student: Partial<Student> & { name?: string }
@@ -131,6 +150,7 @@ export function toBackendStudentPayload(
     parentName: student.parentName,
     parentPhone: student.parentPhone,
     parentEmail: student.parentEmail,
+    parentOccupation: student.parentOccupation,
     address: student.address,
     avatar: student.avatar,
     status: student.status,
@@ -148,6 +168,12 @@ export function toBackendStudentPayload(
     referenceRelation: student.referenceRelation,
     hasSiblingEnrolled: student.hasSiblingEnrolled,
     siblingStudentId: student.siblingStudentId,
+    schoolName: student.schoolName,
+    schoolStandard: student.schoolStandard,
+    schoolDivision: student.schoolDivision,
+    weekdaySchoolTiming: student.weekdaySchoolTiming,
+    saturdaySchoolTiming: student.saturdaySchoolTiming,
+    academicLevel: student.academicLevel,
     subjectIds: student.subjectIds,
     subjectNames: student.subjectNames,
   };
@@ -213,7 +239,7 @@ export function mapBackendSubject(row: BackendRow): SubjectItem {
     code: readString(row, 'code'),
     name: readString(row, 'name'),
     dept: readString(row, 'dept') ||
-          readString(row, 'description') || 'General',
+      readString(row, 'description') || 'General',
     classes: readString(row, 'classes'),
     periodsPerWeek: readNumber(
       row,
@@ -509,9 +535,9 @@ export function mapBackendStaffUser(row: BackendRow): UserAccount {
         : new Date().toISOString(),
     permissions: Array.isArray(row.permissions)
       ? row.permissions.filter(
-          (permission): permission is string =>
-            typeof permission === "string"
-        )
+        (permission): permission is string =>
+          typeof permission === "string"
+      )
       : [],
     teachingSubjectIds: Array.isArray(row.teaching_subject_ids)
       ? row.teaching_subject_ids.map(String)

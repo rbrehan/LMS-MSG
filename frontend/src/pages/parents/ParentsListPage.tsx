@@ -6,10 +6,28 @@ import { EmptyState, PageHeader } from '../../components/ui';
 const PARENTS_PAGE_SIZE = 10;
 
 export const ParentsListPage: React.FC = () => {
-  const { parents } = useApp();
+  const { parents, setCurrentRoute } = useApp();
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('All');
   const [page, setPage] = useState(1);
+
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      const customEvent = event as CustomEvent<{ parentId: string }>;
+      const parentId = customEvent.detail?.parentId;
+
+      if (!parentId) return;
+
+      window.sessionStorage.setItem('cms_feedback_parent_id', parentId);
+      setCurrentRoute('parents/parent-feedback');
+    };
+
+    window.addEventListener('cms:open-parent-feedback', handler);
+
+    return () => {
+      window.removeEventListener('cms:open-parent-feedback', handler);
+    };
+  }, [setCurrentRoute]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -223,6 +241,19 @@ export const ParentsListPage: React.FC = () => {
                               <p className="truncate text-sm font-bold text-slate-800 dark:text-white">
                                 {parent.name || 'Not provided'}
                               </p>
+                              {/* <button
+                                type="button"
+                                onClick={() => {
+                                  window.dispatchEvent(
+                                    new CustomEvent('cms:open-parent-feedback', {
+                                      detail: { parentId: parent.id },
+                                    }),
+                                  );
+                                }}
+                                className="mt-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                              >
+                                View Feedback
+                              </button> */}
                               <p className="mt-0.5 text-[11px] text-slate-400">
                                 Guardian
                               </p>

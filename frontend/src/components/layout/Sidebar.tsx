@@ -57,6 +57,18 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Users,
     children: [
       { id: 'parent-list', label: 'Parent List', route: 'parents/parent-list' },
+      { id: "parent-visits", label: "Parent Visits", route: "parents/parent-visits" },
+      { id: "parent-feedback", label: "Parent Feedback", route: "parents/parent-feedback" }
+    ]
+  },
+  {
+    id: "admissions",
+    label: "Admission Management",
+    icon: GraduationCap,
+    children: [
+      { id: "admission-enquiries", label: "Admission Enquiries", route: "admissions/enquiries" },
+      // { id: "admission-forms", label: "Admission Forms", route: "admissions/forms" },
+      // { id: "admission-records", label: "Admission Records", route: "admissions/records" }
     ]
   },
   {
@@ -146,12 +158,12 @@ export const Sidebar: React.FC = () => {
   const navSections = currentUser?.role === 'student'
     ? STUDENT_NAV
     : NAV_SECTIONS.filter((section) => {
-        if (section.id !== 'performance') return true;
-        return currentUser?.role === 'admin'
-          || currentUser?.role === 'principal'
-          || currentUser?.role === 'teacher'
-          || currentUser?.role === 'superadmin';
-      });
+      if (section.id !== 'performance') return true;
+      return currentUser?.role === 'admin'
+        || currentUser?.role === 'principal'
+        || currentUser?.role === 'teacher'
+        || currentUser?.role === 'superadmin';
+    });
 
   // Find parent of current route to auto-expand
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
@@ -251,11 +263,10 @@ export const Sidebar: React.FC = () => {
                 key={section.id}
                 id={`nav-${section.id}`}
                 onClick={() => handleNavClick(section.route!)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  isActive
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                }`}
+                  }`}
                 title={isCollapsed ? section.label : undefined}
               >
                 <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
@@ -269,11 +280,10 @@ export const Sidebar: React.FC = () => {
               <button
                 id={`nav-section-${section.id}`}
                 onClick={() => toggleSection(section.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  isActive
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
                     ? 'bg-white/8 text-white border border-white/10'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                }`}
+                  }`}
                 title={isCollapsed ? section.label : undefined}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -308,11 +318,10 @@ export const Sidebar: React.FC = () => {
                         key={child.id}
                         id={`nav-item-${child.id}`}
                         onClick={() => handleNavClick(child.route)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                          isChildActive
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${isChildActive
                             ? 'bg-blue-600 text-white font-semibold shadow-xs'
                             : 'text-slate-400 hover:text-white hover:bg-white/5'
-                        }`}
+                          }`}
                       >
                         <span className="truncate">{child.label}</span>
                         {child.badge && (
@@ -357,13 +366,11 @@ export const Sidebar: React.FC = () => {
     <>
       {/* Desktop Fixed Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 transition-all duration-300 ease-in-out ${
-          sidebarCollapsed ? 'w-20' : 'w-64'
-        }`}
+        className={`hidden lg:block shrink-0 transition-all duration-300 ease-in-out ${sidebarCollapsed ? 'w-20' : 'w-64'
+          }`}
       >
-        <div className={`fixed top-0 bottom-0 left-0 transition-all duration-300 z-30 ${
-          sidebarCollapsed ? 'w-20' : 'w-64'
-        }`}>
+        <div className={`fixed top-0 bottom-0 left-0 transition-all duration-300 z-30 ${sidebarCollapsed ? 'w-20' : 'w-64'
+          }`}>
           {sidebarContent(sidebarCollapsed)}
         </div>
       </aside>

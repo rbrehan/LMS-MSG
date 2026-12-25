@@ -21,6 +21,7 @@ import {
   ParentProfilePage,
   ChildrenMappingPage,
   ParentPaymentHistoryPage,
+  ParentAdmissionPages,
   ClassListPage,
   BatchManagementPage,
   SubjectsPage,
@@ -53,6 +54,8 @@ import StudentAttendance from './pages/student/StudentAttendance';
 import StudentResults from './pages/student/StudentResults';
 import StudentProfile from './pages/student/StudentProfile';
 import { PrivacyPolicyPage, TermsAndConditionsPage } from './pages/legal/LegalPages';
+import { PublicParentAdmissionPage } from "./pages/parents/PublicParentAdmissionPage";
+import { PublicParentFeedbackPage } from "./pages/parents/PublicParentFeedbackPage";
 
 const MainLayout: React.FC = () => {
   const {
@@ -140,6 +143,37 @@ const MainLayout: React.FC = () => {
     }
   }, [setCurrentRoute, isAuthenticated, canAccessSuperAdmin]);
 
+  // Public parent feedback page — no staff authentication required.
+  const publicFeedbackMatch = window.location.pathname.match(
+    /^\/parent-feedback\/([a-f0-9]{64})\/?$/i
+  );
+
+  const publicFeedbackToken = publicFeedbackMatch?.[1];
+
+  if (publicFeedbackToken) {
+    return (
+      <PublicParentFeedbackPage
+        token={publicFeedbackToken}
+      />
+    );
+  }
+
+  // Public admission form.
+  const admissionMatch = window.location.pathname.match(
+    /^\/admission\/([a-f0-9]+)\/?$/i
+  );
+
+  const admissionToken = admissionMatch?.[1];
+
+  if (admissionToken) {
+    return (
+      <PublicParentAdmissionPage
+        type="admission"
+        token={admissionToken}
+      />
+    );
+  }
+
   if (authChecking) {
     return (
       <div className="min-h-dvh w-full flex items-center justify-center bg-[var(--cms-bg)] text-slate-500 px-4">
@@ -221,6 +255,17 @@ const MainLayout: React.FC = () => {
         return <ChildrenMappingPage />;
       case 'parents/payment-history':
         return <ParentPaymentHistoryPage />;
+
+      // Parent Management
+      case 'parents/parent-visits':
+        return <ParentAdmissionPages mode="visits" />;
+
+      case 'parents/parent-feedback':
+        return <ParentAdmissionPages mode="feedback" />;
+
+      // Admission Management
+      case "admissions/enquiries":
+        return <ParentAdmissionPages mode="enquiries" />;
 
       // Classes / Batches
       case 'classes/class-list':

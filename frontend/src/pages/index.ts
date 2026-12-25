@@ -16,7 +16,8 @@ export {
   ParentsListPage,
   ParentProfilePage,
   ChildrenMappingPage,
-  ParentPaymentHistoryPage
+  ParentPaymentHistoryPage,
+  ParentAdmissionPages
 } from './parents';
 
 // Classes
