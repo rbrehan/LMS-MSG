@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { backendClient } from "../../api/backendClient";
 import { useApp } from "../../context/AppContext";
 import { Button, PageHeader } from "../../components/ui";
@@ -24,29 +24,6 @@ function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 sm:p-8">
       {children}
-    </div>
-  );
-}
-
-function useMyStudent() {
-  const { students, currentUser } = useApp();
-  if (!currentUser) return null;
-  const email = currentUser.email?.toLowerCase();
-  return (
-    students.find(
-      (s) =>
-        s.id === currentUser.id ||
-        (email && s.loginEmail?.toLowerCase() === email),
-    ) ||
-    students[0] ||
-    null
-  );
-}
-
-function MissingProfile() {
-  return (
-    <div className="cms-panel p-6 text-center text-xs text-slate-500 dark:text-slate-400 sm:p-8">
-      Student profile is not linked to this account.
     </div>
   );
 }
@@ -266,8 +243,12 @@ export function StudentAssignmentsPage() {
 }
 
 export function StudentQuizzesPage() {
-  const student = useMyStudent();
-  const { quizzes, quizAttempts, refreshPerformanceData, showToast } = useApp();
+  const {
+    quizzes,
+    quizAttempts,
+    refreshPerformanceData,
+    showToast,
+  } = useApp();
 
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<any>(null);
@@ -275,6 +256,29 @@ export function StudentQuizzesPage() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
+
+  // Keep the latest context refresh function available to the timer.
+  const refreshPerformanceRef = useRef(refreshPerformanceData);
+  refreshPerformanceRef.current = refreshPerformanceData;
+
+  // Refresh marks after staff publishes a result, even if the student
+  // keeps the Quizze section open.
+  useEffect(() => {
+    const refresh = () => {
+      void refreshPerformanceRef.current();
+    };
+
+    const interval = window.setInterval(refresh, 30000);
+
+    window.addEventListener("focus", refresh);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  const mine = quizzes;
 
   useEffect(() => {
     if (!activeSession?.expires_at) return;
@@ -291,10 +295,6 @@ export function StudentQuizzesPage() {
     const timer = window.setInterval(updateRemaining, 1000);
     return () => window.clearInterval(timer);
   }, [activeSession]);
-
-  const mine = useMemo(() => quizzes, [quizzes]);
-
-  if (!student) return <MissingProfile />;
 
   const startQuiz = async (quizId: string) => {
     setBusy(true);
@@ -456,10 +456,10 @@ export function StudentQuizzesPage() {
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {mine.map((quiz: any, index: number) => {
+                // The student performance API already returns attempts belonging
+                // exclusively to the authenticated student.
                 const attempt = quizAttempts.find(
-                  (item) =>
-                    item.quizId === quiz.id &&
-                    item.studentId === student.id
+                  (item) => item.quizId === quiz.id
                 );
 
                 const now = Date.now();
@@ -467,13 +467,16 @@ export function StudentQuizzesPage() {
                 const ends = new Date(quiz.end_time).getTime();
                 const available = now >= starts && now <= ends;
                 const status = attempt
-                  ? "Attempted"
+                  ? attempt.published === true
+                    ? "Result published"
+                    : "Submitted"
                   : now < starts
                     ? "Upcoming"
                     : now > ends
                       ? "Closed"
                       : "Available";
                 const obtainedMarks = Number(attempt?.score ?? 0);
+
                 const totalMarks = Number(
                   attempt?.total_marks ?? quiz.total_marks ?? 0
                 );
@@ -608,20 +611,52 @@ export function StudentFeesPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    backendClient
-      .getStudentFees()
-      .then((result) => setData(result.data))
-      .catch((e) =>
-        setError(e instanceof Error ? e.message : "Unable to load fees.")
-      )
-      .finally(() => setLoading(false));
+    let active = true;
+
+    const loadFees = async () => {
+      try {
+        const result = await backendClient.getStudentFees();
+
+        if (active) {
+          setData(result.data);
+          setError("");
+        }
+      } catch (e) {
+        if (active) {
+          setError(
+            e instanceof Error
+              ? e.message
+              : "Unable to load fees."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadFees();
+
+    // Refresh student fee information every 30 seconds.
+    const interval = window.setInterval(() => {
+      void loadFees();
+    }, 30000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} />;
   if (!data) return <Empty>No fee information found.</Empty>;
 
-  const { summary, fees, payments } = data;
+  const {
+    summary,
+    fees,
+    payments,
+    installments = []
+  } = data;
 
   function printReceipt(payment: any) {
     const content = `
@@ -632,6 +667,10 @@ export function StudentFeesPage() {
       <h1>Fee Payment Receipt</h1>
       <p>Receipt No: ${payment.receipt_no || payment.id}</p>
       <div class="line"><span>Date</span><b>${payment.date}</b></div>
+      <div class="line">
+        <span>Installment</span>
+        <b>${payment.installment_name || "General Fee"}</b>
+      </div>
       <div class="line"><span>Amount</span><b>₹${Number(payment.amount).toLocaleString("en-IN")}</b></div>
       <div class="line"><span>Mode</span><b>${payment.mode || "—"}</b></div>
       <div class="line"><span>Status</span><b>${payment.status || "—"}</b></div>
@@ -754,6 +793,98 @@ export function StudentFeesPage() {
       </section>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-slate-100 p-4 dark:border-slate-800 sm:p-5">
+          <h2 className="font-bold text-slate-900 dark:text-white">
+            My installment schedule
+          </h2>
+
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            View your scheduled fee payments and outstanding balances.
+          </p>
+        </div>
+
+        {installments.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-xs sm:text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+                <tr>
+                  <th className="whitespace-nowrap p-4">Installment</th>
+                  <th className="whitespace-nowrap p-4">Due Date</th>
+                  <th className="whitespace-nowrap p-4">Amount</th>
+                  <th className="whitespace-nowrap p-4">Paid</th>
+                  <th className="whitespace-nowrap p-4">Balance</th>
+                  <th className="whitespace-nowrap p-4">Status</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {installments.map((item: any) => {
+                  const status =
+                    item.calculated_status ||
+                    item.status ||
+                    "Pending";
+
+                  const statusClass =
+                    status === "Paid"
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : status === "Partial"
+                        ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                        : status === "Overdue"
+                          ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                          : "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300";
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    >
+                      <td className="whitespace-nowrap p-4 font-semibold text-slate-900 dark:text-white">
+                        {item.installment_name}
+                      </td>
+
+                      <td className="whitespace-nowrap p-4 text-slate-600 dark:text-slate-300">
+                        {item.due_date || "—"}
+                      </td>
+
+                      <td className="whitespace-nowrap p-4 font-semibold">
+                        ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                      </td>
+
+                      <td className="whitespace-nowrap p-4 font-bold text-emerald-600 dark:text-emerald-400">
+                        ₹{Number(item.paid_amount || 0).toLocaleString("en-IN")}
+                      </td>
+
+                      <td className="whitespace-nowrap p-4 font-bold text-rose-600 dark:text-rose-400">
+                        ₹{Number(item.balance || 0).toLocaleString("en-IN")}
+                      </td>
+
+                      <td className="whitespace-nowrap p-4">
+                        <span className={`inline-flex rounded-full px-3 py-1 text-[10px] font-bold ${statusClass}`}>
+                          {status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-8 text-center">
+            <Wallet className="mx-auto mb-3 text-slate-400" size={28} />
+
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              No installment schedule available
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500">
+              Your institution has not created an installment structure for your fees yet.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2 border-b border-slate-100 p-4 dark:border-slate-800 sm:p-5">
           <Wallet size={19} className="shrink-0 text-blue-600 dark:text-blue-400" />
           <h2 className="font-bold text-slate-900 dark:text-white">
@@ -761,10 +892,11 @@ export function StudentFeesPage() {
           </h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[660px] text-left text-xs sm:text-sm">
+          <table className="w-full min-w-[800px] text-left text-xs sm:text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               <tr>
                 <th className="whitespace-nowrap p-4">Receipt number</th>
+                <th className="whitespace-nowrap p-4">Installment</th>
                 <th className="whitespace-nowrap p-4">Date</th>
                 <th className="whitespace-nowrap p-4">Amount</th>
                 <th className="whitespace-nowrap p-4">Mode</th>
@@ -780,6 +912,9 @@ export function StudentFeesPage() {
                 >
                   <td className="whitespace-nowrap p-4 font-semibold text-slate-900 dark:text-white">
                     {payment.receipt_no || "—"}
+                  </td>
+                  <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
+                    {payment.installment_name || "General Fee"}
                   </td>
                   <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-200">
                     {payment.date}
@@ -806,10 +941,7 @@ export function StudentFeesPage() {
               ))}
               {!payments.length && (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="p-6 text-center text-slate-500 dark:text-slate-400"
-                  >
+                  <td colSpan={7} className="p-6 text-center text-slate-500 dark:text-slate-400">
                     No payments found.
                   </td>
                 </tr>

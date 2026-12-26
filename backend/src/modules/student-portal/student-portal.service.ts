@@ -25,7 +25,20 @@ const STUDENT_COLUMNS = `
   academic_level,
   subject_names,
   blood_group,
-  emergency_contact
+  emergency_contact,
+  total_fee,
+  paid_fee,
+  fee_status,
+  attendance_rate,
+  referral_source,
+  reference_name,
+  reference_phone,
+  reference_relation,
+  has_sibling_enrolled,
+  sibling_student_id,
+  school_marks,
+  school_marks_max,
+  admission_category
 `;
 
 async function getStudentIdentity(
@@ -119,10 +132,113 @@ async function getStudentIdentity(
     parent = parentData;
   }
 
+  // Resolve the student's class.
+  let className = "";
+
+  if (student.class_id) {
+    const { data: classRow, error: classError } = await supabaseAdmin
+      .from("classes")
+      .select("id, name")
+      .eq("id", student.class_id)
+      .eq("account_id", accountId)
+      .maybeSingle();
+
+    if (classError) throw classError;
+
+    className = classRow?.name || "";
+  }
+
+  // Resolve the student's batch.
+  let batchName = "";
+
+  if (student.batch_id) {
+    const { data: batchRow, error: batchError } = await supabaseAdmin
+      .from("batches")
+      .select("id, name")
+      .eq("id", student.batch_id)
+      .eq("account_id", accountId)
+      .maybeSingle();
+
+    if (batchError) throw batchError;
+
+    batchName = batchRow?.name || "";
+  }
+
+  // Resolve the subjects actually linked to this student.
+  const { data: subjectLinks, error: subjectLinksError } =
+    await supabaseAdmin
+      .from("student_subjects")
+      .select("subject_id")
+      .eq("account_id", accountId)
+      .eq("student_id", student.id);
+
+  if (subjectLinksError) throw subjectLinksError;
+
+  const subjectIds = (subjectLinks || []).map(
+    (item: any) => item.subject_id
+  );
+
+  let enrolledSubjects: string[] = [];
+
+  if (subjectIds.length) {
+    const { data: subjectRows, error: subjectsError } =
+      await supabaseAdmin
+        .from("subjects")
+        .select("id, name")
+        .eq("account_id", accountId)
+        .in("id", subjectIds);
+
+    if (subjectsError) throw subjectsError;
+
+    enrolledSubjects = (subjectRows || []).map(
+      (item: any) => item.name
+    );
+  }
+
+  // Older records may have subject names without student_subjects links.
+  if (
+    !enrolledSubjects.length &&
+    Array.isArray(student.subject_names)
+  ) {
+    enrolledSubjects = student.subject_names;
+  }
+
+  // Convert the stored photo path into a usable URL.
+  let profilePhotoUrl = student.profile_photo_url || "";
+
+  if (
+    profilePhotoUrl &&
+    !/^https?:\/\//i.test(profilePhotoUrl)
+  ) {
+    const { data: signedPhoto, error: photoError } =
+      await supabaseAdmin.storage
+        .from("student-photos")
+        .createSignedUrl(profilePhotoUrl, 60 * 60);
+
+    if (photoError) {
+      console.error("Student profile photo:", photoError.message);
+      profilePhotoUrl = "";
+    } else {
+      profilePhotoUrl = signedPhoto?.signedUrl || "";
+    }
+  }
+
   // Preserve the existing student response structure while
   // exposing parent details expected by the student frontend.
   return {
     ...student,
+
+    // Resolved academic information.
+    class_name: className,
+    batch_name: batchName,
+    subject_ids: subjectIds,
+    enrolled_subjects: enrolledSubjects,
+
+    // Usable profile image URL.
+    profile_photo_url: profilePhotoUrl,
+    avatar: profilePhotoUrl,
+
+    // Parent / guardian information.
     parent_name: parent?.name || "",
     parent_phone: parent?.phone || "",
     parent_email: parent?.email || "",
@@ -423,17 +539,17 @@ export async function submitStudentAssignment(
 
   const result = existing
     ? await supabaseAdmin
-        .from("assessment_submissions")
-        .update(payload)
-        .eq("id", existing.id)
-        .eq("account_id", accountId)
-        .select()
-        .single()
+      .from("assessment_submissions")
+      .update(payload)
+      .eq("id", existing.id)
+      .eq("account_id", accountId)
+      .select()
+      .single()
     : await supabaseAdmin
-        .from("assessment_submissions")
-        .insert(payload)
-        .select()
-        .single();
+      .from("assessment_submissions")
+      .insert(payload)
+      .select()
+      .single();
 
   if (result.error) throw result.error;
 
@@ -463,10 +579,10 @@ export async function getStudentQuizzes(
 
   const { data: questionRows, error: questionError } = quizIds.length
     ? await supabaseAdmin
-        .from("quiz_questions")
-        .select("quiz_id")
-        .eq("account_id", accountId)
-        .in("quiz_id", quizIds)
+      .from("quiz_questions")
+      .select("quiz_id")
+      .eq("account_id", accountId)
+      .in("quiz_id", quizIds)
     : { data: [], error: null };
 
   if (questionError) throw questionError;
@@ -496,8 +612,8 @@ export async function getStudentQuizzes(
       now < quiz.start_time
         ? "upcoming"
         : now > quiz.end_time
-        ? "closed"
-        : "available",
+          ? "closed"
+          : "available",
     attempt: (attempts || []).find((a) => a.quiz_id === quiz.id) || null
   }));
 }
@@ -713,53 +829,82 @@ export async function submitStudentQuiz(
   return data;
 }
 
-export async function getStudentFees(userId: string, accountId: string) {
+
+export async function getStudentFees(
+  userId: string,
+  accountId: string
+) {
   const student = await getPortalStudent(userId, accountId);
 
-  const [feeResult, paymentResult] = await Promise.all([
-    supabaseAdmin
-      .from("fees")
-      .select("*")
-      .eq("account_id", accountId)
-      .eq("student_id", student.id)
-      .order("due_date", { ascending: true }),
+  const [feeResult, paymentResult, installmentResult] =
+    await Promise.all([
+      supabaseAdmin
+        .from("fees")
+        .select("*")
+        .eq("account_id", accountId)
+        .eq("student_id", student.id)
+        .order("due_date", { ascending: true }),
 
-    supabaseAdmin
-      .from("fee_payments")
-      .select("*")
-      .eq("account_id", accountId)
-      .eq("student_id", student.id)
-      .order("date", { ascending: false })
-  ]);
+      supabaseAdmin
+        .from("fee_payments")
+        .select("*")
+        .eq("account_id", accountId)
+        .eq("student_id", student.id)
+        .order("date", { ascending: false }),
+
+      supabaseAdmin
+        .from("fee_installments")
+        .select("*")
+        .eq("account_id", accountId)
+        .eq("student_id", student.id)
+        .order("installment_number", { ascending: true })
+    ]);
 
   if (feeResult.error) throw feeResult.error;
   if (paymentResult.error) throw paymentResult.error;
+  if (installmentResult.error) throw installmentResult.error;
 
   const fees = feeResult.data || [];
   const payments = paymentResult.data || [];
+  const allInstallments = installmentResult.data || [];
 
-  const validPayments = payments.filter((p: any) =>
+  const validPayments = payments.filter((payment: any) =>
     ["paid", "success"].includes(
-      String(p.status || "").toLowerCase()
+      String(payment.status || "").toLowerCase()
     )
   );
 
+  // -------------------------------------------------------
+  // Calculate payments against each fee assignment.
+  // -------------------------------------------------------
+
   const paidByFee = new Map<string, number>();
+  const legacyPaymentByFee = new Map<string, number>();
 
-  let legacyPaid = 0;
+  let unlinkedPayments = 0;
 
-  validPayments.forEach((payment: any) => {
+  for (const payment of validPayments) {
+    const amount = Number(payment.amount || 0);
+
     if (payment.fee_id) {
       paidByFee.set(
         payment.fee_id,
-        (paidByFee.get(payment.fee_id) || 0) +
-          Number(payment.amount || 0)
+        (paidByFee.get(payment.fee_id) || 0) + amount
       );
-    } else {
-      legacyPaid += Number(payment.amount || 0);
-    }
-  });
 
+      if (!payment.installment_id) {
+        legacyPaymentByFee.set(
+          payment.fee_id,
+          (legacyPaymentByFee.get(payment.fee_id) || 0) + amount
+        );
+      }
+    } else {
+      unlinkedPayments += amount;
+    }
+  }
+
+  // Allocate old payments without fee_id to the oldest
+  // fee assignments, preserving the existing allocation logic.
   const orderedFees = [...fees].sort((a: any, b: any) =>
     String(a.created_at || "").localeCompare(
       String(b.created_at || "")
@@ -767,23 +912,116 @@ export async function getStudentFees(userId: string, accountId: string) {
   );
 
   for (const fee of orderedFees) {
-    if (legacyPaid <= 0) break;
+    if (unlinkedPayments <= 0) break;
 
-    const currentPaid = paidByFee.get(fee.id) || 0;
-
-    const balance = Math.max(
+    const alreadyPaid = paidByFee.get(fee.id) || 0;
+    const remaining = Math.max(
       0,
-      Number(fee.total_due || 0) - currentPaid
+      Number(fee.total_due || 0) - alreadyPaid
     );
 
-    const allocated = Math.min(balance, legacyPaid);
+    const allocated = Math.min(remaining, unlinkedPayments);
 
-    paidByFee.set(fee.id, currentPaid + allocated);
-    legacyPaid -= allocated;
+    paidByFee.set(fee.id, alreadyPaid + allocated);
+
+    legacyPaymentByFee.set(
+      fee.id,
+      (legacyPaymentByFee.get(fee.id) || 0) + allocated
+    );
+
+    unlinkedPayments -= allocated;
   }
 
+  // -------------------------------------------------------
+  // Recalculate installment-level payment allocations.
+  // -------------------------------------------------------
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const enrichedInstallments: any[] = [];
+
+  for (const fee of fees) {
+    const feeInstallments = allInstallments
+      .filter((item: any) => item.fee_id === fee.id)
+      .sort(
+        (a: any, b: any) =>
+          Number(a.installment_number) -
+          Number(b.installment_number)
+      );
+
+    const feePayments = validPayments.filter(
+      (payment: any) => payment.fee_id === fee.id
+    );
+
+    const directPaidByInstallment = new Map<string, number>();
+
+    for (const payment of feePayments) {
+      if (!payment.installment_id) continue;
+
+      directPaidByInstallment.set(
+        payment.installment_id,
+        (directPaidByInstallment.get(payment.installment_id) || 0) +
+        Number(payment.amount || 0)
+      );
+    }
+
+    // General fee payments are allocated to the oldest
+    // installment balances before moving to later installments.
+    let legacyRemaining =
+      legacyPaymentByFee.get(fee.id) || 0;
+
+    const installmentRows = feeInstallments.map((item: any) => {
+      const directPaid =
+        directPaidByInstallment.get(item.id) || 0;
+
+      const capacity = Math.max(
+        0,
+        Number(item.amount || 0) - directPaid
+      );
+
+      const legacyAllocated = Math.min(
+        capacity,
+        legacyRemaining
+      );
+
+      legacyRemaining -= legacyAllocated;
+
+      const paidAmount = directPaid + legacyAllocated;
+      const amount = Number(item.amount || 0);
+      const balance = Math.max(0, amount - paidAmount);
+
+      let calculatedStatus = "Pending";
+
+      if (balance <= 0) {
+        calculatedStatus = "Paid";
+      } else if (paidAmount > 0) {
+        calculatedStatus = "Partial";
+      } else if (
+        item.due_date &&
+        String(item.due_date).slice(0, 10) < today
+      ) {
+        calculatedStatus = "Overdue";
+      }
+
+      return {
+        ...item,
+        amount,
+        paid_amount: paidAmount,
+        balance,
+        calculated_status: calculatedStatus
+      };
+    });
+
+    enrichedInstallments.push(...installmentRows);
+  }
+
+  // -------------------------------------------------------
+  // Enrich fee assignments.
+  // -------------------------------------------------------
+
   const totalDue = fees.reduce(
-    (sum: number, fee: any) => sum + Number(fee.total_due || 0),
+    (sum: number, fee: any) =>
+      sum + Number(fee.total_due || 0),
     0
   );
 
@@ -794,6 +1032,7 @@ export async function getStudentFees(userId: string, accountId: string) {
   );
 
   const pending = Math.max(0, totalDue - paid);
+  const overpayment = Math.max(0, paid - totalDue);
 
   const enrichedFees = fees.map((fee: any) => {
     const feePaid = paidByFee.get(fee.id) || 0;
@@ -802,16 +1041,19 @@ export async function getStudentFees(userId: string, accountId: string) {
       Number(fee.total_due || 0) - feePaid
     );
 
+    let calculatedStatus = "Pending";
+
+    if (balance <= 0) {
+      calculatedStatus = "Paid";
+    } else if (feePaid > 0) {
+      calculatedStatus = "Partial";
+    }
+
     return {
       ...fee,
       paid_amount: feePaid,
       balance,
-      calculated_status:
-        balance <= 0
-          ? "Paid"
-          : feePaid > 0
-            ? "Partial"
-            : "Pending"
+      calculated_status: calculatedStatus
     };
   });
 
@@ -822,13 +1064,15 @@ export async function getStudentFees(userId: string, accountId: string) {
       class_id: student.class_id
     },
     fees: enrichedFees,
+    installments: enrichedInstallments,
     payments,
     summary: {
       totalDue,
       paid,
       pending,
+      overpayment,
       collectionPercentage: totalDue
-        ? Math.round((paid / totalDue) * 100)
+        ? Math.min(100, Math.round((paid / totalDue) * 100))
         : 0
     }
   };

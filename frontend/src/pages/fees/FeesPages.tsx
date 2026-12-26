@@ -7,6 +7,7 @@ import { useApp } from "../../context/AppContext";
 import { backendClient } from "../../api/backendClient";
 import { Button, Modal, PageHeader } from "../../components/ui";
 import { FeeCollectionModal } from "@/src/components/modals/FeeCollectionModal";
+import { FeeConfirmDialog } from "@/src/components/fees/FeeConfirmDialog";
 
 const FEE_PAGE_SIZE = 10;
 
@@ -347,6 +348,8 @@ export const StudentFeesPage: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<any>(null);
+  const [deleteFeeId, setDeleteFeeId] = useState<string | null>(null);
+  const [deletingFee, setDeletingFee] = useState(false);
 
   const [form, setForm] = useState({
     student_id: "",
@@ -445,14 +448,30 @@ export const StudentFeesPage: React.FC = () => {
     }
   };
 
-  const remove = async (id: string) => {
-    if (!window.confirm("Delete this fee assignment?")) return;
+  const remove = async () => {
+    if (!deleteFeeId || deletingFee) return;
+
+    setDeletingFee(true);
+
     try {
-      await backendClient.deleteFeeAssignment(id);
+      await backendClient.deleteFeeAssignment(deleteFeeId);
+      setDeleteFeeId(null);
+
       await refresh();
-      showToast("Deleted", "Fee assignment deleted.", "success");
+
+      showToast(
+        "Fee Assignment Deleted",
+        "The fee assignment was removed successfully.",
+        "success"
+      );
     } catch (e) {
-      showToast("Error", e instanceof Error ? e.message : "Delete failed.", "danger");
+      showToast(
+        "Delete Failed",
+        e instanceof Error ? e.message : "Could not delete fee assignment.",
+        "danger"
+      );
+    } finally {
+      setDeletingFee(false);
     }
   };
 
@@ -573,7 +592,7 @@ export const StudentFeesPage: React.FC = () => {
                           className="cursor-pointer rounded-lg p-1.5 text-rose-600 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           title="Delete"
                           aria-label={`Delete fee for ${f.student_name}`}
-                          onClick={() => void remove(f.id)}
+                          onClick={() => setDeleteFeeId(f.id)}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -694,6 +713,16 @@ export const StudentFeesPage: React.FC = () => {
           </Button>
         </form>
       </Modal>
+
+      <FeeConfirmDialog
+        open={!!deleteFeeId}
+        title="Delete Fee Assignment?"
+        message="Are you sure you want to delete this fee assignment? This action cannot be undone."
+        confirmText="Delete Assignment"
+        loading={deletingFee}
+        onCancel={() => setDeleteFeeId(null)}
+        onConfirm={remove}
+      />
     </div>
   );
 };
@@ -1337,6 +1366,7 @@ export const PaymentHistoryPage: React.FC = () => {
         p.id,
         p.student_name,
         p.class_name,
+        p.installment_name,
         p.mode,
         p.date,
         p.status,
@@ -1370,6 +1400,10 @@ export const PaymentHistoryPage: React.FC = () => {
       <p>Receipt: ${String(p.receipt_no || p.id)}</p>
       <div class="row"><span>Student</span><b>${String(p.student_name || "—")}</b></div>
       <div class="row"><span>Class</span><b>${String(p.class_name || "—")}</b></div>
+      <div class="row">
+        <span>Installment</span>
+        <b>${String(p.installment_name || "General Fee")}</b>
+      </div>
       <div class="row"><span>Date</span><b>${String(p.date || "—")}</b></div>
       <div class="row"><span>Payment Mode</span><b>${String(p.mode || "—")}</b></div>
       <div class="row"><span>Amount</span><b>₹${Number(p.amount).toLocaleString("en-IN")}</b></div>
@@ -1428,7 +1462,7 @@ export const PaymentHistoryPage: React.FC = () => {
           <table className="w-full min-w-[860px] text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
               <tr>
-                {["Sr. No.", "Receipt No.", "Student", "Class", "Amount", "Mode", "Date", "Status", "Receipt"].map(x => (
+                {["Sr. No.", "Receipt No.", "Student", "Class", "Installment", "Amount", "Mode", "Date", "Status", "Receipt"].map(x => (
                   <th key={x} className="whitespace-nowrap px-4 py-3.5">{x}</th>
                 ))}
               </tr>
@@ -1446,6 +1480,9 @@ export const PaymentHistoryPage: React.FC = () => {
                     {p.student_name || "—"}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5">{p.class_name || "—"}</td>
+                  <td className="whitespace-nowrap px-4 py-3.5">
+                    {p.installment_name || "General Fee"}
+                  </td>
                   <td className="whitespace-nowrap px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400">
                     {money(p.amount)}
                   </td>
@@ -1465,7 +1502,7 @@ export const PaymentHistoryPage: React.FC = () => {
               ))}
               {!loading && !error && !filteredPayments.length && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-400">
+                  <td colSpan={10} className="p-8 text-center text-slate-400">
                     {search.trim()
                       ? `No payment transactions match "${search.trim()}".`
                       : 'No payment transactions yet.'}
@@ -1474,14 +1511,14 @@ export const PaymentHistoryPage: React.FC = () => {
               )}
               {loading && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-500">
+                  <td colSpan={10} className="p-8 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               )}
               {error && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-rose-600">
+                  <td colSpan={10} className="p-8 text-center text-rose-600">
                     {error}{' '}
                     <button
                       type="button"

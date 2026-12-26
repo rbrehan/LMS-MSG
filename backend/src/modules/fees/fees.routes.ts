@@ -42,6 +42,162 @@ async function getStudentPaid(accountId: string, studentId: string) {
     .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
 }
 
+
+// =========================================================
+// INSTALLMENT OPTIONS
+// Returns ALL active students, including students without
+// fee assignments, plus their outstanding fee assignments.
+// =========================================================
+
+router.get("/fees/installment-options", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+
+    const [
+      studentsResult,
+      feesResult,
+      paymentsResult,
+      installmentsResult
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("students")
+        .select("id, name, email, class_id, status")
+        .eq("account_id", accountId)
+        .eq("status", "active")
+        .order("name"),
+
+      supabaseAdmin
+        .from("fees")
+        .select("*")
+        .eq("account_id", accountId),
+
+      supabaseAdmin
+        .from("fee_payments")
+        .select("fee_id, student_id, amount, status")
+        .eq("account_id", accountId),
+
+      supabaseAdmin
+        .from("fee_installments")
+        .select("id, fee_id")
+        .eq("account_id", accountId)
+    ]);
+
+    if (studentsResult.error) throw studentsResult.error;
+    if (feesResult.error) throw feesResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
+    if (installmentsResult.error) throw installmentsResult.error;
+
+    const students = studentsResult.data || [];
+    const fees = feesResult.data || [];
+    const payments = paymentsResult.data || [];
+    const installments = installmentsResult.data || [];
+
+    const paidByFee = new Map<string, number>();
+    const legacyPaidByStudent = new Map<string, number>();
+
+    for (const payment of payments) {
+      if (!["paid", "success"].includes(
+        String(payment.status || "").toLowerCase()
+      )) continue;
+
+      const amount = Number(payment.amount || 0);
+
+      if (payment.fee_id) {
+        paidByFee.set(
+          payment.fee_id,
+          (paidByFee.get(payment.fee_id) || 0) + amount
+        );
+      } else if (payment.student_id) {
+        legacyPaidByStudent.set(
+          payment.student_id,
+          (legacyPaidByStudent.get(payment.student_id) || 0) + amount
+        );
+      }
+    }
+
+    // Preserve the existing legacy payment allocation logic.
+    const orderedFees = [...fees].sort((a: any, b: any) =>
+      String(a.created_at || "").localeCompare(
+        String(b.created_at || "")
+      )
+    );
+
+    for (const fee of orderedFees) {
+      let remaining =
+        legacyPaidByStudent.get(fee.student_id) || 0;
+
+      if (remaining <= 0) continue;
+
+      const currentPaid = paidByFee.get(fee.id) || 0;
+
+      const balance = Math.max(
+        0,
+        Number(fee.total_due || 0) - currentPaid
+      );
+
+      const allocated = Math.min(balance, remaining);
+
+      paidByFee.set(fee.id, currentPaid + allocated);
+
+      legacyPaidByStudent.set(
+        fee.student_id,
+        remaining - allocated
+      );
+    }
+
+    const installmentFeeIds = new Set(
+      installments.map((item: any) => item.fee_id)
+    );
+
+    const studentOptions = students.map((student: any) => {
+      const studentFees = fees
+        .filter((fee: any) => fee.student_id === student.id)
+        .map((fee: any) => {
+          const paid = paidByFee.get(fee.id) || 0;
+
+          const balance = Math.max(
+            0,
+            Number(fee.total_due || 0) - paid
+          );
+
+          return {
+            id: fee.id,
+            student_id: student.id,
+            student_name: student.name,
+            class_name: fee.class_name || "",
+            total_due: Number(fee.total_due || 0),
+            paid_amount: paid,
+            balance,
+            due_date: fee.due_date,
+            has_installments: installmentFeeIds.has(fee.id)
+          };
+        });
+
+      return {
+        id: student.id,
+        name: student.name,
+        email: student.email,
+        class_id: student.class_id,
+        fee_assignments: studentFees
+      };
+    });
+
+    return res.json({
+      success: true,
+      data: studentOptions
+    });
+
+  } catch (error) {
+    console.error("Installment options error:", error);
+
+    return res.status(500).json({
+      error: getError(error)
+    });
+  }
+});
+
 // ---------------------------------------------------------
 // GET ADMIN FEE OVERVIEW
 // ---------------------------------------------------------
@@ -634,5 +790,842 @@ router.post("/fee_payments", async (req, res) => {
     return res.status(400).json({ error: getError(error) });
   }
 });
+
+
+// =========================================================
+// STUDENT-WISE FEE INSTALLMENTS
+// =========================================================
+
+// GET ALL INSTALLMENTS WITH LIVE PAYMENT BALANCES
+
+router.get("/fees/installments", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+
+    const [installmentsResult, feesResult, paymentsResult] =
+      await Promise.all([
+        supabaseAdmin
+          .from("fee_installments")
+          .select("*")
+          .eq("account_id", accountId)
+          .order("due_date", { ascending: true }),
+
+        supabaseAdmin
+          .from("fees")
+          .select("id, student_id, student_name, class_name")
+          .eq("account_id", accountId),
+
+        supabaseAdmin
+          .from("fee_payments")
+          .select("installment_id, amount, status")
+          .eq("account_id", accountId)
+      ]);
+
+    if (installmentsResult.error) throw installmentsResult.error;
+    if (feesResult.error) throw feesResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
+
+    const feeMap = new Map(
+      (feesResult.data || []).map((fee: any) => [fee.id, fee])
+    );
+
+    const paidMap = new Map<string, number>();
+
+    for (const payment of paymentsResult.data || []) {
+      if (
+        !payment.installment_id ||
+        !["paid", "success"].includes(
+          String(payment.status || "").toLowerCase()
+        )
+      ) continue;
+
+      paidMap.set(
+        payment.installment_id,
+        (paidMap.get(payment.installment_id) || 0) +
+        Number(payment.amount || 0)
+      );
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    const data = (installmentsResult.data || []).map(
+      (installment: any) => {
+        const fee: any = feeMap.get(installment.fee_id);
+
+        const paid = paidMap.get(installment.id) || 0;
+
+        const balance = Math.max(
+          0,
+          Number(installment.amount) - paid
+        );
+
+        let status = "Pending";
+
+        if (balance <= 0) {
+          status = "Paid";
+        } else if (paid > 0) {
+          status = "Partial";
+        }
+
+        const calculatedStatus =
+          balance > 0 && installment.due_date < today
+            ? "Overdue"
+            : status;
+
+        return {
+          ...installment,
+          student_name:
+            fee?.student_name || "Unknown student",
+          class_name: fee?.class_name || "",
+          paid_amount: paid,
+          balance,
+          calculated_status: calculatedStatus
+        };
+      }
+    );
+
+    return res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    console.error("Installment fetch error:", error);
+
+    return res.status(500).json({
+      error: getError(error)
+    });
+  }
+});
+
+
+// CREATE INSTALLMENT STRUCTURE FOR ONE STUDENT
+
+router.post("/fees/installments", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+
+    const feeId = String(req.body?.fee_id || "");
+    const installments = req.body?.installments;
+
+    if (!feeId || !Array.isArray(installments) ||
+      installments.length === 0) {
+      return res.status(400).json({
+        error: "Select a student fee assignment and installments."
+      });
+    }
+
+    if (installments.length > 24) {
+      return res.status(400).json({
+        error: "Maximum 24 installments are allowed."
+      });
+    }
+
+    const { data: fee, error: feeError } = await supabaseAdmin
+      .from("fees")
+      .select("*")
+      .eq("id", feeId)
+      .eq("account_id", accountId)
+      .single();
+
+    if (feeError || !fee) {
+      return res.status(404).json({
+        error: "Fee assignment not found."
+      });
+    }
+
+    const { data: existingPlan, error: planError } =
+      await supabaseAdmin
+        .from("fee_installments")
+        .select("id")
+        .eq("account_id", accountId)
+        .eq("fee_id", feeId)
+        .limit(1);
+
+    if (planError) throw planError;
+
+    if (existingPlan?.length) {
+      return res.status(409).json({
+        error: "An installment structure already exists for this fee assignment."
+      });
+    }
+
+    const { data: previousPayments, error: paymentError } =
+      await supabaseAdmin
+        .from("fee_payments")
+        .select("amount, status")
+        .eq("account_id", accountId)
+        .eq("fee_id", feeId);
+
+    if (paymentError) throw paymentError;
+
+    const alreadyPaid = (previousPayments || [])
+      .filter((payment: any) =>
+        ["paid", "success"].includes(
+          String(payment.status || "").toLowerCase()
+        )
+      )
+      .reduce(
+        (sum: number, payment: any) =>
+          sum + Number(payment.amount || 0),
+        0
+      );
+
+    const remainingBalance = Math.max(
+      0,
+      Number(fee.total_due || 0) - alreadyPaid
+    );
+
+    const rows = installments.map((item: any, index: number) => {
+      const amount = Number(item.amount);
+      const dueDate = String(item.due_date || "");
+
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
+        !Number.isFinite(Date.parse(dueDate))
+      ) {
+        throw new Error(
+          `Invalid installment ${index + 1}.`
+        );
+      }
+
+      return {
+        account_id: accountId,
+        fee_id: feeId,
+        student_id: fee.student_id,
+        installment_number: index + 1,
+        installment_name: String(
+          item.installment_name ||
+          `Installment ${index + 1}`
+        ).slice(0, 100),
+        amount,
+        due_date: dueDate,
+        status: "Pending",
+        created_by: req.auth!.userId
+      };
+    });
+
+    const totalInstallments = rows.reduce(
+      (sum: number, row: any) => sum + row.amount,
+      0
+    );
+
+    if (
+      Math.abs(totalInstallments - remainingBalance) > 0.01
+    ) {
+      return res.status(400).json({
+        error:
+          `Installment total must equal the outstanding balance of ₹${remainingBalance.toLocaleString("en-IN")}.`
+      });
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("fee_installments")
+      .insert(rows)
+      .select();
+
+    if (error) throw error;
+
+    // Notify institution administrators.
+    // A notification is created for each scheduled installment.
+    const notifications = (data || []).map((item: any) => ({
+      account_id: accountId,
+      title: `Fee installment pending: ${fee.student_name}`,
+      type: "fee",
+      body:
+        `${item.installment_name} of ₹${Number(item.amount).toLocaleString("en-IN")} ` +
+        `is scheduled for ${item.due_date}. Student: ${fee.student_name}.`,
+      route: "/fees/pending-fees",
+      target_role: "admin",
+      target_user_id: null,
+      created_by: req.auth!.userId,
+      event_timestamp: new Date().toISOString()
+    }));
+
+    const { error: notificationError } = await supabaseAdmin
+      .from("notifications")
+      .insert(notifications);
+
+    if (notificationError) {
+      // Preserve the successfully created financial schedule.
+      console.error(
+        "Installment notification error:",
+        notificationError.message
+      );
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Installment structure created successfully.",
+      data: data || []
+    });
+
+  } catch (error) {
+    console.error("Create installment error:", error);
+
+    return res.status(400).json({
+      error: getError(error)
+    });
+  }
+});
+
+
+/* =========================================================
+   EDIT ONE INSTALLMENT
+   PATCH /fees/installments/:id
+========================================================= */
+
+router.patch("/fees/installments/:id", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+    const installmentId = String(req.params.id);
+
+    const { data: installment, error: installmentError } =
+      await supabaseAdmin
+        .from("fee_installments")
+        .select("*")
+        .eq("id", installmentId)
+        .eq("account_id", accountId)
+        .single();
+
+    if (installmentError || !installment) {
+      return res.status(404).json({
+        error: "Installment not found."
+      });
+    }
+
+    const name =
+      req.body.installment_name !== undefined
+        ? String(req.body.installment_name).trim()
+        : installment.installment_name;
+
+    const amount =
+      req.body.amount !== undefined
+        ? Number(req.body.amount)
+        : Number(installment.amount);
+
+    const dueDate =
+      req.body.due_date !== undefined
+        ? String(req.body.due_date)
+        : installment.due_date;
+
+    if (!name || !Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({
+        error: "Enter a valid installment name and amount."
+      });
+    }
+
+    if (
+      !dueDate ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
+      Number.isNaN(Date.parse(`${dueDate}T00:00:00Z`))
+    ) {
+      return res.status(400).json({
+        error: "Select a valid installment due date."
+      });
+    }
+
+    const { data: payments, error: paymentError } =
+      await supabaseAdmin
+        .from("fee_payments")
+        .select("amount,status")
+        .eq("account_id", accountId)
+        .eq("installment_id", installmentId);
+
+    if (paymentError) throw paymentError;
+
+    const paidAmount = (payments || [])
+      .filter((p: any) =>
+        ["paid", "success"].includes(
+          String(p.status || "").toLowerCase()
+        )
+      )
+      .reduce(
+        (sum: number, p: any) => sum + Number(p.amount || 0),
+        0
+      );
+
+    if (amount < paidAmount) {
+      return res.status(400).json({
+        error: `Amount cannot be less than the already paid amount (${paidAmount}).`
+      });
+    }
+
+    const status = statusFromAmounts(amount, paidAmount);
+
+    const { data: updated, error: updateError } =
+      await supabaseAdmin
+        .from("fee_installments")
+        .update({
+          installment_name: name,
+          amount,
+          due_date: dueDate,
+          status
+        })
+        .eq("id", installmentId)
+        .eq("account_id", accountId)
+        .select("*")
+        .single();
+
+    if (updateError) throw updateError;
+
+    return res.json({
+      success: true,
+      message: "Installment updated successfully.",
+      data: {
+        ...updated,
+        paid_amount: paidAmount,
+        balance: Math.max(0, amount - paidAmount),
+        calculated_status: status
+      }
+    });
+  } catch (error) {
+    console.error("Update installment error:", error);
+    return res.status(500).json({ error: getError(error) });
+  }
+});
+
+
+/* =========================================================
+   DELETE ONE INSTALLMENT
+   DELETE /fees/installments/:id
+========================================================= */
+
+router.delete("/fees/installments/:id", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+    const installmentId = String(req.params.id);
+
+    const { data: installment, error: installmentError } =
+      await supabaseAdmin
+        .from("fee_installments")
+        .select("id,fee_id,installment_name")
+        .eq("id", installmentId)
+        .eq("account_id", accountId)
+        .single();
+
+    if (installmentError || !installment) {
+      return res.status(404).json({
+        error: "Installment not found."
+      });
+    }
+
+    const { data: payments, error: paymentError } =
+      await supabaseAdmin
+        .from("fee_payments")
+        .select("id,amount,status")
+        .eq("account_id", accountId)
+        .eq("installment_id", installmentId);
+
+    if (paymentError) throw paymentError;
+
+    if ((payments || []).length > 0) {
+      return res.status(409).json({
+        error:
+          "This installment has payment history. It cannot be deleted because receipts and accounting records must be preserved."
+      });
+    }
+
+    const { error: deleteError } = await supabaseAdmin
+      .from("fee_installments")
+      .delete()
+      .eq("id", installmentId)
+      .eq("account_id", accountId);
+
+    if (deleteError) throw deleteError;
+
+    return res.json({
+      success: true,
+      message: "Installment deleted successfully.",
+      data: { id: installmentId }
+    });
+  } catch (error) {
+    console.error("Delete installment error:", error);
+    return res.status(500).json({ error: getError(error) });
+  }
+});
+
+
+/* =========================================================
+   EDIT A STUDENT'S COMPLETE INSTALLMENT PLAN
+   PUT /fees/installments/plan/:feeId
+
+   Body:
+   {
+     "installments": [
+       {
+         "id": "existing-installment-uuid",
+         "installment_name": "Installment 1",
+         "amount": 3000,
+         "due_date": "2027-01-15"
+       }
+     ]
+   }
+========================================================= */
+
+router.put("/fees/installments/plan/:feeId", async (req, res) => {
+  if (!authorizeStaff(req, res)) return;
+
+  try {
+    const accountId = req.auth!.accountId;
+    const feeId = String(req.params.feeId);
+    const rows = req.body?.installments;
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return res.status(400).json({
+        error: "At least one installment is required."
+      });
+    }
+
+    const { data: fee, error: feeError } = await supabaseAdmin
+      .from("fees")
+      .select("id,total_due,student_id")
+      .eq("id", feeId)
+      .eq("account_id", accountId)
+      .single();
+
+    if (feeError || !fee) {
+      return res.status(404).json({ error: "Fee assignment not found." });
+    }
+
+    const { data: existing, error: existingError } =
+      await supabaseAdmin
+        .from("fee_installments")
+        .select("*")
+        .eq("account_id", accountId)
+        .eq("fee_id", feeId)
+        .order("installment_number", { ascending: true });
+
+    if (existingError) throw existingError;
+
+    if (!existing?.length) {
+      return res.status(404).json({
+        error: "No installment plan exists for this fee."
+      });
+    }
+
+    if (rows.length !== existing.length) {
+      return res.status(400).json({
+        error:
+          "The number of installments cannot be changed while editing this plan. Edit individual installments instead."
+      });
+    }
+
+    const existingMap = new Map(
+      existing.map((item: any) => [item.id, item])
+    );
+
+    const seen = new Set<string>();
+
+    const prepared = [];
+
+    for (const row of rows) {
+      const id = String(row.id || "");
+      const current: any = existingMap.get(id);
+
+      if (!current || seen.has(id)) {
+        return res.status(400).json({
+          error: "Invalid or duplicate installment in this plan."
+        });
+      }
+
+      seen.add(id);
+
+      const name = String(row.installment_name || "").trim();
+      const amount = Number(row.amount);
+      const dueDate = String(row.due_date || "");
+
+      if (
+        !name ||
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
+        Number.isNaN(Date.parse(`${dueDate}T00:00:00Z`))
+      ) {
+        return res.status(400).json({
+          error: "Every installment needs a valid name, amount and date."
+        });
+      }
+
+      const { data: payments, error: paymentError } =
+        await supabaseAdmin
+          .from("fee_payments")
+          .select("amount,status")
+          .eq("account_id", accountId)
+          .eq("installment_id", id);
+
+      if (paymentError) throw paymentError;
+
+      const paid = (payments || [])
+        .filter((p: any) =>
+          ["paid", "success"].includes(
+            String(p.status || "").toLowerCase()
+          )
+        )
+        .reduce(
+          (sum: number, p: any) => sum + Number(p.amount || 0),
+          0
+        );
+
+      if (amount < paid) {
+        return res.status(400).json({
+          error: `${name} cannot be less than its paid amount (${paid}).`
+        });
+      }
+
+      prepared.push({
+        id,
+        installment_name: name,
+        amount,
+        due_date: dueDate,
+        status: statusFromAmounts(amount, paid)
+      });
+    }
+
+    // Keep the total planned amount equal to the assigned fee.
+    const totalPlan = prepared.reduce(
+      (sum, item) => sum + item.amount,
+      0
+    );
+
+    if (Math.abs(totalPlan - Number(fee.total_due)) > 0.01) {
+      return res.status(400).json({
+        error: `Installment total must equal the assigned fee of ${Number(fee.total_due).toFixed(2)}. Current plan total: ${totalPlan.toFixed(2)}.`
+      });
+    }
+
+    // Validate all rows before writing any updates.
+    // Each existing row is updated; no payment records are touched.
+    const updatedRows = [];
+
+    for (const item of prepared) {
+      const { data, error } = await supabaseAdmin
+        .from("fee_installments")
+        .update({
+          installment_name: item.installment_name,
+          amount: item.amount,
+          due_date: item.due_date,
+          status: item.status
+        })
+        .eq("id", item.id)
+        .eq("account_id", accountId)
+        .eq("fee_id", feeId)
+        .select("*")
+        .single();
+
+      if (error) throw error;
+      updatedRows.push(data);
+    }
+
+    return res.json({
+      success: true,
+      message: "Student installment plan updated successfully.",
+      data: updatedRows
+    });
+  } catch (error) {
+    console.error("Update installment plan error:", error);
+    return res.status(500).json({ error: getError(error) });
+  }
+});
+
+// RECORD PAYMENT AGAINST A PARTICULAR INSTALLMENT
+
+router.post(
+  "/fees/installments/:id/payments",
+  async (req, res) => {
+    if (!authorizeStaff(req, res)) return;
+
+    try {
+      const accountId = req.auth!.accountId;
+      const installmentId = req.params.id;
+      const amount = Number(req.body?.amount);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({
+          error: "Enter a valid payment amount."
+        });
+      }
+
+      const { data: installment, error: installmentError } =
+        await supabaseAdmin
+          .from("fee_installments")
+          .select("*")
+          .eq("id", installmentId)
+          .eq("account_id", accountId)
+          .single();
+
+      if (installmentError || !installment) {
+        return res.status(404).json({
+          error: "Installment not found."
+        });
+      }
+
+      const { data: fee, error: feeError } = await supabaseAdmin
+        .from("fees")
+        .select("id, student_id, student_name, class_name, total_due")
+        .eq("id", installment.fee_id)
+        .eq("account_id", accountId)
+        .single();
+
+      if (feeError || !fee) {
+        return res.status(404).json({
+          error: "Associated fee assignment not found."
+        });
+      }
+
+      const { data: previous, error: previousError } =
+        await supabaseAdmin
+          .from("fee_payments")
+          .select("amount, status")
+          .eq("account_id", accountId)
+          .eq("installment_id", installmentId);
+
+      if (previousError) throw previousError;
+
+      const alreadyPaid = (previous || [])
+        .filter((payment: any) =>
+          ["paid", "success"].includes(
+            String(payment.status || "").toLowerCase()
+          )
+        )
+        .reduce(
+          (sum: number, payment: any) =>
+            sum + Number(payment.amount || 0),
+          0
+        );
+
+      const balance = Math.max(
+        0,
+        Number(installment.amount) - alreadyPaid
+      );
+
+      if (balance <= 0) {
+        return res.status(400).json({
+          error: "This installment has already been paid."
+        });
+      }
+
+      if (amount > balance) {
+        return res.status(400).json({
+          error:
+            `Payment exceeds installment balance of ₹${balance.toLocaleString("en-IN")}.`
+        });
+      }
+
+      const receiptNo = `RCP-${Date.now()}`;
+
+      const { data: payment, error: insertError } =
+        await supabaseAdmin
+          .from("fee_payments")
+          .insert({
+            account_id: accountId,
+            student_id: fee.student_id,
+            student_name: fee.student_name,
+            class_name: fee.class_name || "",
+            fee_id: fee.id,
+            installment_id: installment.id,
+            installment_name: installment.installment_name,
+            amount,
+            mode: req.body?.mode || "Cash",
+            receipt_no: receiptNo,
+            date:
+              req.body?.date ||
+              new Date().toISOString().slice(0, 10),
+            status: "Paid",
+            notes: req.body?.notes || null
+          })
+          .select()
+          .single();
+
+      if (insertError) throw insertError;
+
+      const totalInstallmentPaid = alreadyPaid + amount;
+
+      const installmentStatus =
+        totalInstallmentPaid >= Number(installment.amount)
+          ? "Paid"
+          : "Partial";
+
+      // Recalculate parent fee assignment status.
+      const { data: allFeePayments, error: allPaymentsError } =
+        await supabaseAdmin
+          .from("fee_payments")
+          .select("amount, status")
+          .eq("account_id", accountId)
+          .eq("fee_id", fee.id);
+
+      if (allPaymentsError) throw allPaymentsError;
+
+      const totalPaid = (allFeePayments || [])
+        .filter((item: any) =>
+          ["paid", "success"].includes(
+            String(item.status || "").toLowerCase()
+          )
+        )
+        .reduce(
+          (sum: number, item: any) =>
+            sum + Number(item.amount || 0),
+          0
+        );
+
+      const { error: installmentUpdateError } =
+        await supabaseAdmin
+          .from("fee_installments")
+          .update({ status: installmentStatus })
+          .eq("id", installment.id)
+          .eq("account_id", accountId);
+
+      if (installmentUpdateError) {
+        console.error(installmentUpdateError);
+      }
+
+      const { error: feeUpdateError } = await supabaseAdmin
+        .from("fees")
+        .update({
+          status: statusFromAmounts(
+            Number(fee.total_due),
+            totalPaid
+          )
+        })
+        .eq("id", fee.id)
+        .eq("account_id", accountId);
+
+      if (feeUpdateError) {
+        console.error(feeUpdateError);
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: "Installment payment recorded successfully.",
+        data: {
+          ...payment,
+          installment_status: installmentStatus,
+          installment_paid: totalInstallmentPaid,
+          installment_balance: Math.max(
+            0,
+            Number(installment.amount) - totalInstallmentPaid
+          )
+        }
+      });
+
+    } catch (error) {
+      console.error("Installment payment error:", error);
+
+      return res.status(400).json({
+        error: getError(error)
+      });
+    }
+  }
+);
 
 export default router;

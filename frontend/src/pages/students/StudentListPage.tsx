@@ -110,25 +110,33 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
 
   const getStudentSubjectBadges = (student: Student) => {
     const ids = student.subjectIds || [];
-    if (ids.length > 0) {
-      return ids.map(id => {
-        const subject = subjectById.get(id);
-        const label = subject?.name || id;
-        const code = (subject as { code?: string } | undefined)?.code;
-        return {
-          id,
-          label,
-          shortform: toSubjectShortform(label, code),
-        };
-      });
-    }
-
     const names = student.subjectNames || [];
-    return names.map((name, idx) => ({
-      id: `${student.id}-subj-${idx}`,
-      label: name,
-      shortform: toSubjectShortform(name),
-    }));
+
+    const linkedSubjects = ids.map((id) => {
+      const subject = subjectById.get(id);
+      const label = subject?.name || id;
+      const code = (subject as { code?: string } | undefined)?.code;
+
+      return {
+        id,
+        label,
+        shortform: toSubjectShortform(label, code),
+      };
+    });
+
+    const linkedNames = new Set(
+      linkedSubjects.map((item) => item.label.trim().toLowerCase())
+    );
+
+    const typedSubjects = names
+      .filter((name) => !linkedNames.has(name.trim().toLowerCase()))
+      .map((name, index) => ({
+        id: `typed-${student.id}-${index}`,
+        label: name,
+        shortform: toSubjectShortform(name),
+      }));
+
+    return [...linkedSubjects, ...typedSubjects];
   };
 
   // Admission date formatter
@@ -192,6 +200,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
       'Section',
       'Roll No',
       'Subjects',
+      "School Name",
+      "School Standard",
+      "School Division",
       'Parent Name',
       'Parent Phone',
       'Fee Status',
@@ -212,6 +223,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
       getStudentSubjectBadges(student)
         .map(badge => badge.shortform)
         .join(' | '),
+      student.schoolName || "",
+      student.schoolStandard || "",
+      student.schoolDivision || "",
       student.parentName,
       student.parentPhone,
       student.feeStatus,
@@ -619,7 +633,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
       {/* Student Directory Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-xs">
+          <table className="w-full min-w-[1080px] text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60">
               <tr>
                 <th className="w-16 px-4 py-3.5">Sr. No.</th>
@@ -628,6 +642,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                 <th className="px-3 py-3.5">Admission Date</th>
                 <th className="px-3 py-3.5">Class</th>
                 <th className="px-3 py-3.5">Subjects</th>
+                <th className="px-3 py-3.5">School Information</th>
                 <th className="px-3 py-3.5">Guardian</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
@@ -636,7 +651,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-0">
+                  <td colSpan={9} className="p-0">
                     <EmptyState
                       icon={<GraduationCap className="h-7 w-7" />}
                       title="No student records found"
@@ -730,6 +745,45 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                       </td>
 
                       <td className="px-3 py-3">
+                        <div className="min-w-[150px]">
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">
+                            {student.schoolName || "Not provided"}
+                          </p>
+
+                          {student.schoolStandard || student.schoolDivision ? (
+                            <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                              {[
+                                student.schoolStandard
+                                  ? `Std. ${student.schoolStandard}`
+                                  : "",
+                                student.schoolDivision
+                                  ? `Division ${student.schoolDivision}`
+                                  : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" • ")}
+                            </p>
+                          ) : null}
+
+                          <div className="mt-2 space-y-1">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-slate-600 dark:text-slate-300">
+                                Mon-Fri:
+                              </span>{" "}
+                              {student.weekdaySchoolTiming || "Not provided"}
+                            </p>
+
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-slate-600 dark:text-slate-300">
+                                Saturday:
+                              </span>{" "}
+                              {student.saturdaySchoolTiming || "Not provided"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-3">
                         <p className="font-semibold text-slate-800 dark:text-slate-200">
                           {student.parentName}
                         </p>
@@ -816,11 +870,10 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                   key={page}
                   type="button"
                   onClick={() => setCurrentPage(page)}
-                  className={`h-8 min-w-8 cursor-pointer rounded-lg px-2 text-xs font-bold transition ${
-                    page === currentPage
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
-                  }`}
+                  className={`h-8 min-w-8 cursor-pointer rounded-lg px-2 text-xs font-bold transition ${page === currentPage
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
                 >
                   {page}
                 </button>

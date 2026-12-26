@@ -39,6 +39,11 @@ export {
   ReceiptsPage
 } from './fees/FeesPages';
 
+export {
+  InstallmentManagementPage,
+  PendingInstallmentsPage
+} from './fees/InstallmentManagementPage';
+
 // Attendance
 export {
   DailyAttendancePage,

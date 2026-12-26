@@ -28,6 +28,8 @@ import {
   TimetablePage,
   FeeStructurePage,
   StudentFeesPage as AdminStudentFeesPage,
+  InstallmentManagementPage,
+  PendingInstallmentsPage,
   FeeCollectionPage,
   PendingFeesPage,
   PaymentHistoryPage,
@@ -239,11 +241,13 @@ const MainLayout: React.FC = () => {
         return <FeeStructurePage />;
       case 'fees/student-fees':
         return <AdminStudentFeesPage />;
+      case 'fees/installments':
+        return <InstallmentManagementPage />;
       case 'fees/fee-collection':
-        return <FeeCollectionPage />;
+        return <InstallmentManagementPage />;
       case 'fees/pending-fees':
       case 'fees/partial-payments':
-        return <PendingFeesPage />;
+        return <PendingInstallmentsPage />;
       case 'fees/payment-history':
       case 'fees/receipts':
         return <PaymentHistoryPage />;

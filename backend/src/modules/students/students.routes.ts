@@ -172,6 +172,65 @@ async function getStudentPhotoUrl(value: string | null | undefined) {
   return data.signedUrl;
 }
 
+async function resolveStudentSubjectIds(
+  accountId: string,
+  subjectNames?: string[],
+  suppliedSubjectIds?: string[]
+): Promise<string[] | undefined> {
+  // If the request did not change subject names, retain ID-based behaviour.
+  if (subjectNames === undefined) {
+    if (suppliedSubjectIds === undefined) return undefined;
+
+    const ids = [...new Set(suppliedSubjectIds)];
+
+    if (!ids.length) return [];
+
+    const { data, error } = await supabaseAdmin
+      .from("subjects")
+      .select("id")
+      .eq("account_id", accountId)
+      .eq("status", "active")
+      .in("id", ids);
+
+    if (error) throw error;
+
+    if ((data || []).length !== ids.length) {
+      throw new Error("One or more selected subjects are invalid.");
+    }
+
+    return ids;
+  }
+
+  // When names are explicitly edited, they become the source of truth.
+  const names = [
+    ...new Set(
+      subjectNames
+        .map((name) => String(name).trim())
+        .filter(Boolean)
+    )
+  ];
+
+  if (!names.length) return [];
+
+  const { data, error } = await supabaseAdmin
+    .from("subjects")
+    .select("id, name")
+    .eq("account_id", accountId)
+    .eq("status", "active");
+
+  if (error) throw error;
+
+  const wantedNames = new Set(
+    names.map((name) => name.toLowerCase())
+  );
+
+  return (data || [])
+    .filter((subject: any) =>
+      wantedNames.has(String(subject.name).trim().toLowerCase())
+    )
+    .map((subject: any) => subject.id);
+}
+
 async function enrich(rows: any[], accountId: string) {
   const parentIds = [...new Set(rows.map(r => r.parent_id).filter(Boolean))];
   const classIds = [...new Set(rows.map(r => r.class_id).filter(Boolean))];
@@ -199,6 +258,30 @@ async function enrich(rows: any[], accountId: string) {
 
   if (p.error || c.error || b.error) throw p.error || c.error || b.error;
   if (linksResult.error) throw linksResult.error;
+
+  const linkedSubjectIds = [
+    ...new Set(
+      (linksResult.data || []).map((link: any) => link.subject_id)
+    ),
+  ];
+
+  const { data: linkedSubjects, error: linkedSubjectsError } =
+    linkedSubjectIds.length
+      ? await supabaseAdmin
+          .from("subjects")
+          .select("id, name")
+          .eq("account_id", accountId)
+          .in("id", linkedSubjectIds)
+      : { data: [], error: null };
+
+  if (linkedSubjectsError) throw linkedSubjectsError;
+
+  const subjectNameById = new Map(
+    (linkedSubjects || []).map((subject: any) => [
+      subject.id,
+      subject.name,
+    ])
+  );
 
   const parents = new Map((p.data || []).map((x: any) => [x.id, x]));
   const classes = new Map((c.data || []).map((x: any) => [x.id, x]));
@@ -228,7 +311,17 @@ async function enrich(rows: any[], accountId: string) {
         ...student,
         profile_photo_url: photoUrl,
         avatar: photoUrl,
-        subject_ids: subjectIdsByStudent.get(row.id) || []
+        subject_ids: subjectIdsByStudent.get(row.id) || [],
+        subject_names: [
+          ...new Set([
+            ...(Array.isArray(row.subject_names)
+              ? row.subject_names
+              : []),
+            ...(subjectIdsByStudent.get(row.id) || [])
+              .map((id) => subjectNameById.get(id))
+              .filter(Boolean),
+          ]),
+        ]
       };
     })
   );
@@ -377,19 +470,23 @@ router.post("/", async (req, res) => {
       .insert(record).select("*").single();
     if (error) throw error;
 
-    if (input.subjectIds?.length) {
-      const { data: validSubjects, error: subjectError } = await supabaseAdmin.from("subjects")
-        .select("id").eq("account_id", accountId).in("id", input.subjectIds);
-      if (subjectError) throw subjectError;
-      if ((validSubjects || []).length !== input.subjectIds.length) {
-        await supabaseAdmin.from("students").delete().eq("id", student.id).eq("account_id", accountId);
-        return res.status(400).json({ error: "One or more selected subjects are invalid." });
-      }
-      const { error: linkError } = await supabaseAdmin.from("student_subjects").insert(
-        input.subjectIds.map(subjectId => ({
-          account_id: accountId, student_id: student.id, subject_id: subjectId
-        }))
-      );
+    const effectiveSubjectIds = await resolveStudentSubjectIds(
+      accountId,
+      input.subjectNames,
+      input.subjectIds
+    );
+
+    if (effectiveSubjectIds?.length) {
+      const { error: linkError } = await supabaseAdmin
+        .from("student_subjects")
+        .insert(
+          effectiveSubjectIds.map((subjectId) => ({
+            account_id: accountId,
+            student_id: student.id,
+            subject_id: subjectId,
+          }))
+        );
+
       if (linkError) throw linkError;
     }
 
@@ -461,7 +558,8 @@ router.put("/:id", async (req, res) => {
       input.parentName !== undefined ||
       input.parentPhone !== undefined ||
       input.parentEmail !== undefined ||
-      input.parentOccupation !== undefined
+      input.parentOccupation !== undefined ||
+      input.address !== undefined
     ) {
       update.parent_id = await saveParent(
         accountId,
@@ -485,21 +583,35 @@ router.put("/:id", async (req, res) => {
       .select("*").single();
     if (error) throw error;
 
-    if (input.subjectIds !== undefined) {
-      const { error: deleteError } = await supabaseAdmin.from("student_subjects")
-        .delete().eq("student_id", saved.id).eq("account_id", accountId);
+    if (
+      input.subjectNames !== undefined ||
+      input.subjectIds !== undefined
+    ) {
+      const effectiveSubjectIds = await resolveStudentSubjectIds(
+        accountId,
+        input.subjectNames,
+        input.subjectIds
+      );
+
+      const { error: deleteError } = await supabaseAdmin
+        .from("student_subjects")
+        .delete()
+        .eq("student_id", saved.id)
+        .eq("account_id", accountId);
+
       if (deleteError) throw deleteError;
-      if (input.subjectIds.length) {
-        const { data: valid } = await supabaseAdmin.from("subjects")
-          .select("id").eq("account_id", accountId).in("id", input.subjectIds);
-        if ((valid || []).length !== input.subjectIds.length) {
-          return res.status(400).json({ error: "One or more selected subjects are invalid." });
-        }
-        const { error: linkError } = await supabaseAdmin.from("student_subjects").insert(
-          input.subjectIds.map(subjectId => ({
-            account_id: accountId, student_id: saved.id, subject_id: subjectId
-          }))
-        );
+
+      if (effectiveSubjectIds?.length) {
+        const { error: linkError } = await supabaseAdmin
+          .from("student_subjects")
+          .insert(
+            effectiveSubjectIds.map((subjectId) => ({
+              account_id: accountId,
+              student_id: saved.id,
+              subject_id: subjectId,
+            }))
+          );
+
         if (linkError) throw linkError;
       }
     }

@@ -66,6 +66,7 @@ export const NAV_SECTIONS: NavSection[] = [
     children: [
       { id: 'fee-structure', label: 'Fee Structure', route: 'fees/fee-structure' },
       { id: 'student-fees', label: 'Student Fees', route: 'fees/student-fees' },
+      { id: 'installments', label: 'Installment Structure', route: 'fees/installments'},
       // { id: 'fee-collection', label: 'Fee Collection', route: 'fees/fee-collection' },
       { id: 'pending-fees', label: 'Pending & Partial', route: 'fees/pending-fees' },
       { id: 'payment-history', label: 'Payment History & Receipts', route: 'fees/payment-history' },

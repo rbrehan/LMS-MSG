@@ -762,6 +762,128 @@ export const backendClient = {
     return createResource('fee_payments', payload, mapBackendFeePayment);
   },
 
+  async getFeeInstallmentOptions() {
+    return request<{
+      success: boolean;
+      data: {
+        id: string;
+        name: string;
+        email?: string;
+        class_id?: string;
+        fee_assignments: {
+          id: string;
+          student_id: string;
+          student_name: string;
+          class_name: string;
+          total_due: number;
+          paid_amount: number;
+          balance: number;
+          due_date: string | null;
+          has_installments: boolean;
+        }[];
+      }[];
+    }>("/fees/installment-options");
+  },
+
+  // =======================================================
+  // FEE INSTALLMENTS
+  // =======================================================
+
+  async getFeeInstallments() {
+    return request<{
+      success: boolean;
+      data: any[];
+    }>("/fees/installments");
+  },
+
+  async createFeeInstallmentPlan(payload: {
+    fee_id: string;
+    installments: {
+      installment_name: string;
+      amount: number;
+      due_date: string;
+    }[];
+  }) {
+    return request<{
+      success: boolean;
+      message: string;
+      data: any[];
+    }>("/fees/installments", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async recordInstallmentPayment(
+    installmentId: string,
+    payload: {
+      amount: number;
+      mode: string;
+      date: string;
+      notes?: string;
+    }
+  ) {
+    return request<{
+      success: boolean;
+      message: string;
+      data: any;
+    }>(
+      `/fees/installments/${encodeURIComponent(installmentId)}/payments`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload)
+      }
+    );
+  },
+
+
+  async updateFeeInstallment(
+    id: string,
+    payload: {
+      installment_name: string;
+      amount: number;
+      due_date: string;
+    }
+  ) {
+    return request<{
+      success: boolean;
+      message: string;
+      data: any;
+    }>(`/fees/installments/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteFeeInstallment(id: string) {
+    return request<{
+      success: boolean;
+      message: string;
+      data: { id: string };
+    }>(`/fees/installments/${id}`, {
+      method: "DELETE"
+    });
+  },
+
+  async updateFeeInstallmentPlan(
+    feeId: string,
+    installments: {
+      id: string;
+      installment_name: string;
+      amount: number;
+      due_date: string;
+    }[]
+  ) {
+    return request<{
+      success: boolean;
+      message: string;
+      data: any[];
+    }>(`/fees/installments/plan/${feeId}`, {
+      method: "PUT",
+      body: JSON.stringify({ installments })
+    });
+  },
+
   getDocuments(): Promise<StudentDocument[]> {
     return listResource('documents', mapBackendDocument);
   },
@@ -1002,15 +1124,23 @@ export const backendClient = {
     return request<{
       success: boolean;
       data: {
+        student: {
+          id: string;
+          name: string;
+          class_id: string;
+        };
         fees: any[];
+        installments: any[];
         payments: any[];
         summary: {
           totalDue: number;
           paid: number;
           pending: number;
+          overpayment: number;
+          collectionPercentage: number;
         };
       };
-    }>('/student-portal/fees');
+    }>("/student-portal/fees");
   },
 
   // ========================================
