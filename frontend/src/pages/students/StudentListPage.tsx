@@ -765,6 +765,15 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({
                             </p>
                           ) : null}
 
+                          {student.academicLevel ? (
+                            <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                Academic level:
+                              </span>{" "}
+                              {student.academicLevel}
+                            </p>
+                          ) : null}
+
                           <div className="mt-2 space-y-1">
                             <p className="text-[10px] text-slate-500 dark:text-slate-400">
                               <span className="font-bold text-slate-600 dark:text-slate-300">

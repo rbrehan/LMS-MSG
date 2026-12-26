@@ -578,10 +578,43 @@ router.put("/:id", async (req, res) => {
       if (!sibling) return res.status(400).json({ error: "Selected sibling is not in your institution." });
     }
 
-    const { data: saved, error } = await supabaseAdmin.from("students")
-      .update(update).eq("id", req.params.id).eq("account_id", accountId)
-      .select("*").single();
+    const { data: saved, error } = await supabaseAdmin
+      .from("students")
+      .update(update)
+      .eq("id", req.params.id)
+      .eq("account_id", accountId)
+      .select("*")
+      .single();
+
     if (error) throw error;
+
+    if (!saved) {
+      return res.status(404).json({
+        error: "Student update was not saved."
+      });
+    }
+
+    // Verify that the saved values match the submitted values.
+    const verificationFields: Record<string, string> = {
+      schoolStandard: "school_standard",
+      schoolDivision: "school_division",
+      weekdaySchoolTiming: "weekday_school_timing",
+      saturdaySchoolTiming: "saturday_school_timing",
+      academicLevel: "academic_level",
+    };
+
+    for (const [inputKey, databaseKey] of Object.entries(verificationFields)) {
+      if ((input as any)[inputKey] !== undefined) {
+        const expected = (input as any)[inputKey] || null;
+        const actual = saved[databaseKey] || null;
+
+        if (actual !== expected) {
+          throw new Error(
+            `Student ${databaseKey} was not persisted correctly.`
+          );
+        }
+      }
+    }
 
     if (
       input.subjectNames !== undefined ||
